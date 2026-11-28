@@ -1,0 +1,178 @@
+-- Run by sqltest.sh after 017: the open-answer rules (docs/open-ended-design.md section 3). A child writes only through
+-- oe_submit and reads only their own rows; a parent reads only their own children's rows; nobody reads the tables; the
+-- limits hold; expired rows are invisible and purged; deleting a child removes its rows. Raises on failure.
+\set QUIET on
+create function pg_temp.as_user(p_id uuid, p_role text default null) returns void language sql as $$
+  select set_config('request.jwt.claims', case when p_id is null then '' else jsonb_build_object('sub', p_id, 'aal', 'aal1',
+    'app_metadata', case when p_role is null then '{}'::jsonb else jsonb_build_object('role', p_role) end)::text end, false) $$;
+create function pg_temp.ok(c boolean, what text) returns void language plpgsql as $$
+begin if c is not true then raise exception 'FAIL: %', what; end if; raise notice 'ok  %', what; end $$;
+create function pg_temp.fails(q text, what text) returns void language plpgsql as $$
+begin
+  begin execute q; exception when others then raise notice 'ok  % (%)', what, sqlerrm; return; end;
+  raise exception 'FAIL: % (no error)', what;
+end $$;
+grant execute on all functions in schema pg_temp to anon, authenticated;
+
+-- two families: parent A with children A1, A2; parent B with child B1
+insert into auth.users (id, email) values
+  ('e0e0e0e0-0000-0000-0000-0000000000a0', 'oe-a@x.test'), ('e0e0e0e0-0000-0000-0000-0000000000b0', 'oe-b@x.test'),
+  ('e0e0e0e0-0000-0000-0000-0000000000a1', 'child-oea1@children.invalid'),
+  ('e0e0e0e0-0000-0000-0000-0000000000a2', 'child-oea2@children.invalid'),
+  ('e0e0e0e0-0000-0000-0000-0000000000b1', 'child-oeb1@children.invalid');
+insert into public.families (parent_id, consent_version) values
+  ('e0e0e0e0-0000-0000-0000-0000000000a0', 'test'), ('e0e0e0e0-0000-0000-0000-0000000000b0', 'test');
+insert into public.profiles (id, parent_id, name, role) values
+  ('e0e0e0e0-0000-0000-0000-0000000000a1', 'e0e0e0e0-0000-0000-0000-0000000000a0', 'Oekida', 'child'),
+  ('e0e0e0e0-0000-0000-0000-0000000000a2', 'e0e0e0e0-0000-0000-0000-0000000000a0', 'Oekidb', 'child'),
+  ('e0e0e0e0-0000-0000-0000-0000000000b1', 'e0e0e0e0-0000-0000-0000-0000000000b0', 'Oekidc', 'child');
+
+insert into public.pp_items (id, src_id, subject, subtopic, level, stem, options, answer, year, blind_src, kind) values
+  ('pp-e0e0000001', 'oe-1', 'chinese', 'chi-yuedu-open-text', 'basic', '小明为什么哭了？', '[]', 0, 2024, 'b', 'open'),
+  ('pp-e0e0000002', 'oe-2', 'english', 'eng-comp-oe', 'basic', 'Why did Tom leave?', '[]', 0, 2024, 'b', 'open'),
+  ('pp-e0e0000003', 'oe-3', 'chinese', 'chi-yuedu-open-text', 'basic', '未审核', '[]', 0, 2024, 'b', 'open'),
+  ('pp-e0e0000004', 'oe-4', 'chinese', 'chi-yuedu-open-text', 'basic', '已撤下', '[]', 0, 2024, 'b', 'open'),
+  ('pp-e0e0000005', 'oe-5', 'chinese', 'chi-ciyu-choose', 'basic', '选择题', '["一","二","三","四"]', 1, 2024, 'b', 'mcq');
+update public.pp_items set active = false where id = 'pp-e0e0000004';
+insert into public.oe_rubrics (qid, key_text, points, child_lines, marks, approved) values
+  ('pp-e0e0000001', 'SECRETKEY 因为他的狗走丢了。', '[{"id":"p1","marks":2}]', '["说出狗走丢了"]', 2, true),
+  ('pp-e0e0000002', 'SECRETKEY He was late.', '[{"id":"p1","marks":1}]', '["He was late"]', 1, true),
+  ('pp-e0e0000003', 'SECRETKEY', '[{"id":"p1","marks":2}]', '["x"]', 2, false),
+  ('pp-e0e0000004', 'SECRETKEY', '[{"id":"p1","marks":2}]', '["x"]', 2, true),
+  ('pp-e0e0000005', 'SECRETKEY', '[{"id":"p1","marks":2}]', '["x"]', 2, true);
+
+select pg_temp.fails($$insert into public.pp_items (id, src_id, subject, subtopic, level, stem, options, answer, blind_src, kind, accept)
+  values ('pp-e0e000000f', 'oe-f', 'chinese', 'chi-yuedu-open-text', 'basic', 'x', '[]', 0, 'b', 'open', '["key"]')$$,
+  'an open row cannot carry an accept list (its key lives only in oe_rubrics)');
+select pg_temp.fails($$insert into public.pp_items (id, src_id, subject, subtopic, level, stem, options, answer, blind_src, kind)
+  values ('pp-e0e000000e', 'oe-e', 'chinese', 'chi-yuedu-open-text', 'basic', 'x', '["a","b","c","d"]', 0, 'b', 'open')$$,
+  'an open row has no options');
+
+-- ---- child A1 submits
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000a1');
+select pg_temp.ok((select (r->>'key') like 'SECRETKEY%' and (r->'checklist') = '["说出狗走丢了"]' and (r->>'marks')::int = 2
+                     from (select public.oe_submit('pp-e0e0000001', '  因为狗不见了  ', '["p1"]') r) x),
+                  'submit returns the key, the checklist and the marks');
+select pg_temp.fails($$select count(*) from public.oe_answers$$, 'a child cannot read the answers table');
+select pg_temp.fails($$select count(*) from public.oe_rubrics$$, 'a child cannot read the rubrics table');
+select pg_temp.fails($$insert into public.oe_answers (child, family, qid, lang, answer, marks_avail, rubric_ver)
+  values (auth.uid(), auth.uid(), 'pp-e0e0000001', 'zh', 'x', 2, 1)$$, 'a child cannot insert directly');
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000003', 'x')$$, 'an unapproved rubric takes no answers');
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000004', 'x')$$, 'a withdrawn question takes no answers');
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000005', 'x')$$, 'an MCQ takes no open answer');
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000009', 'x')$$, 'an unknown question takes no answer');
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000001', '   ')$$, 'a blank answer is refused');
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000001', repeat('字', 1201))$$, 'an answer over 1,200 characters is refused');
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000001', 'x', '{"a":1}')$$, 'ticks must be a list');
+select public.oe_submit('pp-e0e0000001', '第二次');
+select pg_temp.ok((select count(*) = 2 from public.oe_results()), 'the child reads their own rows');
+select pg_temp.ok((select bool_and(answer in ('因为狗不见了', '第二次')) from public.oe_results()), 'the answer is stored trimmed and unchanged');
+select public.oe_submit('pp-e0e0000001', '第三次');
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000001', '第四次')$$, 'a fourth answer to one question in 7 days is refused');
+select public.oe_submit('pp-e0e0000002', 'He was late.');
+reset role;
+select pg_temp.ok((select count(*) = 4 from public.oe_answers where child = 'e0e0e0e0-0000-0000-0000-0000000000a1'), 'four rows stored');
+select pg_temp.ok((select resubmit_of is not null from public.oe_answers where answer = '第三次'), 'a resubmit links to the earlier answer');
+select pg_temp.ok((select lang = 'en' from public.oe_answers where qid = 'pp-e0e0000002')
+              and (select bool_and(lang = 'zh') from public.oe_answers where qid = 'pp-e0e0000001'), 'the language follows the subject');
+select pg_temp.ok((select bool_and(status = 'queued' and family = 'e0e0e0e0-0000-0000-0000-0000000000a0') from public.oe_answers),
+                  'new rows are queued under the family');
+
+-- ---- daily limits
+update private.rate_hits set n = 12, window_start = now() where key = 'oe:e0e0e0e0-0000-0000-0000-0000000000a1';
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000a1');
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000002', 'again')$$, 'over 12 answers a day is refused');
+reset role;
+insert into private.rate_hits (key, n, window_start) values ('oef:e0e0e0e0-0000-0000-0000-0000000000a0', 40, now())
+  on conflict (key) do update set n = 40, window_start = now();
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000a2');
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000002', 'sibling')$$, 'over 40 a day per family: a sibling is refused too');
+select pg_temp.ok((select count(*) = 0 from public.oe_results()), 'a sibling sees none of the other child''s rows');
+reset role;
+
+-- ---- queue size
+insert into public.oe_answers (child, family, qid, lang, answer, marks_avail, rubric_ver)
+  select 'e0e0e0e0-0000-0000-0000-0000000000b1', 'e0e0e0e0-0000-0000-0000-0000000000b0', 'pp-e0e0000002', 'en', 'filler', 1, 1
+    from generate_series(1, 400);
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000b1');
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000001', 'full')$$, 'a queue of 400 open rows refuses new answers');
+reset role;
+delete from public.oe_answers where answer = 'filler';
+
+-- ---- child B1 (another family)
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000b1');
+select public.oe_submit('pp-e0e0000002', 'B answer');
+select pg_temp.ok((select count(*) = 1 from public.oe_results()), 'another family''s child sees only their own row');
+reset role;
+select string_agg(id::text, ',') as all_ids from public.oe_answers \gset
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000b1');
+select public.oe_applied(string_to_array(:'all_ids', ',')::bigint[]);
+reset role;
+select pg_temp.ok((select count(*) = 0 from public.oe_answers where applied_at is not null), 'applied: only marked rows of the caller');
+
+-- ---- marks and applied
+update public.oe_answers set status = 'marked', marks_awarded = 2, marked_at = now(), confidence = 'high'
+ where answer = '因为狗不见了';
+select pg_temp.fails($$update public.oe_answers set marks_awarded = 3 where answer = '第二次'$$, 'a mark cannot exceed the marks available');
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000a1');
+select pg_temp.ok((select status = 'marked' from public.oe_results() limit 1), 'unapplied marks come first');
+select public.oe_applied(array(select id from public.oe_results()));
+reset role;
+select pg_temp.ok((select count(*) = 1 from public.oe_answers where applied_at is not null), 'the child marks their marked row applied');
+
+-- ---- parents and the admin
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000a0');
+select pg_temp.ok((select count(*) = 4 from public.oe_for_parent('e0e0e0e0-0000-0000-0000-0000000000a1')), 'a parent reads their own child''s rows');
+select pg_temp.fails($$select * from public.oe_for_parent('e0e0e0e0-0000-0000-0000-0000000000b1')$$, 'a parent cannot read another family''s child');
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000001', 'parent')$$, 'a parent cannot submit');
+select pg_temp.fails($$select * from public.oe_results()$$, 'a parent has no results of their own');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad', 'admin');
+select pg_temp.ok((select count(*) = 1 from public.oe_for_parent('e0e0e0e0-0000-0000-0000-0000000000b1')), 'the admin reads any child''s rows');
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000001', 'admin')$$, 'the admin (no profile) cannot submit');
+select public.report_question('pp-e0e0000001', 'mark', 'my mark is wrong');
+reset role;
+set role anon;
+select pg_temp.as_user(null);
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000001', 'anon')$$, 'anon cannot submit');
+select pg_temp.fails($$select * from public.oe_results()$$, 'anon cannot read results');
+select pg_temp.fails($$select * from public.oe_for_parent('e0e0e0e0-0000-0000-0000-0000000000a1')$$, 'anon cannot read a child''s rows');
+reset role;
+select pg_temp.ok((select count(*) = 1 from public.question_reports where kind = 'mark'), 'a "my mark is wrong" report is accepted');
+
+-- ---- the key never travels with the question
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000a2');
+select pg_temp.ok((select public.pp_serve(array['pp-e0e0000001'])::text not like '%SECRETKEY%'), 'pp_serve never sends an open question''s key');
+reset role;
+
+-- ---- expiry and purge
+update public.oe_answers set expires_at = now() - interval '1 second' where answer = '第二次';
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000a1');
+select pg_temp.ok((select count(*) = 3 from public.oe_results()), 'an expired row is invisible to the child');
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000a0');
+select pg_temp.ok((select count(*) = 3 from public.oe_for_parent('e0e0e0e0-0000-0000-0000-0000000000a1')), 'an expired row is invisible to the parent');
+select pg_temp.fails($$select private.purge_oe()$$, 'only the service role purges');
+reset role;
+select private.purge_oe();
+select pg_temp.ok((select count(*) = 0 from public.oe_answers where answer = '第二次'), 'purge deletes expired rows');
+
+-- ---- deleting a child
+update public.profiles set deleted_at = now() where id = 'e0e0e0e0-0000-0000-0000-0000000000a1';
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000a1');
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000002', 'deleted')$$, 'a deleted child cannot submit');
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000a0');
+select pg_temp.fails($$select * from public.oe_for_parent('e0e0e0e0-0000-0000-0000-0000000000a1')$$, 'a deleted child''s rows are not shown');
+reset role;
+delete from public.profiles where id = 'e0e0e0e0-0000-0000-0000-0000000000a1';
+select pg_temp.ok((select count(*) = 0 from public.oe_answers where child = 'e0e0e0e0-0000-0000-0000-0000000000a1'), 'removing a child removes its answers');
+\echo OE CHECKS PASSED

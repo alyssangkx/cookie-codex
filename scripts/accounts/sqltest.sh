@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run 001-006 (then 007 after their checks) against a throwaway Postgres 15 container and check the rules in test_accounts.sql, test_pp_items.sql, test_reports.sql and test_pp_serve.sql. Exit 0 = all passed.
+# Run 001-017 against a throwaway Postgres 15 container and check each migration's rules (test_*.sql). Exit 0 = all passed.
 # Needs docker. Touches no real database.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); mig="$here/../../supabase/migrations"
@@ -43,3 +43,6 @@ echo "$ty" | sed -n 's/^.*NOTICE:  //p'; echo "$ty" | grep -q 'TYPED CHECKS PASS
 run -o /dev/null < "$mig/016_pp_seen_count.sql"
 sc=$(run -t -o /dev/null < "$here/test_pp_seen_count.sql" 2>&1) || { echo "$sc" | sed 's/^psql:<stdin>:[0-9]*: //' | grep -v '^$'; exit 1; }
 echo "$sc" | sed -n 's/^.*NOTICE:  //p'; echo "$sc" | grep -q 'SEENCOUNT CHECKS PASSED' && echo 'SEENCOUNT CHECKS PASSED' || exit 1
+run -o /dev/null < "$mig/017_oe_answers.sql"
+oe=$(run -t -o /dev/null < "$here/test_oe.sql" 2>&1) || { echo "$oe" | sed 's/^psql:<stdin>:[0-9]*: //' | grep -v '^$'; exit 1; }
+echo "$oe" | sed -n 's/^.*NOTICE:  //p' | tail -6; echo "$oe" | grep -q 'OE CHECKS PASSED' && echo 'OE CHECKS PASSED' || exit 1
