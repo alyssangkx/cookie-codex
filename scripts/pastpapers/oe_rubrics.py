@@ -144,7 +144,7 @@ def lint(q, rec):
     for c in lines:
         if not isinstance(c, str) or not 4 <= len(c.strip()) <= 80:
             bad.append('child line length')
-        elif squash(c) == squash(q['key']) or any(k in squash(c) for k in ks) or copies_key(c, q['key'], q['question']):
+        elif squash(c) == squash(q['key']) or any(k in squash(c) for k in ks) or copies_key(c, q['key'], q['question'] + ' ' + str(rec.get('question_seen') or '')):
             bad.append('child line copies the key')
         elif '!' in c or '！' in c:
             bad.append('exclamation')
