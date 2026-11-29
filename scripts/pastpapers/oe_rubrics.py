@@ -17,11 +17,16 @@ LANG is zh (Chinese 阅读理解二; English Comprehension OE comes later). WORK
 past-paper keys and passages never go in the repository).
 
 WRITER OUTPUT: out_N.jsonl beside pack_N.jsonl, one object per question:
-  {"id", "points": [{"id": "p1", "idea": "<one idea, in the passage's terms>", "accept": ["<phrasings that earn it>"],
-                     "reject": ["<near misses that do not>"]}, ...],
+  {"id", "marks": <the marks printed on the page for this question>,
+   "points": [{"id": "p1", "marks": <1-4>, "idea": "<one idea, in the passage's terms>", "accept": ["<phrasings that earn
+               it>"], "reject": ["<near misses that do not>"]}, ...],
    "child_lines": ["<one checklist line per point, for a 12-year-old, in the question's language>", ...],
-   "doubt": "<only when the key is unreadable, cut off or looks wrong>"}
-  One point per mark (the line count equals the marks). A child line names the idea, never copies the key's sentence.
+   "note": "<anything the checker should look at, e.g. a mark split the page does not print>",
+   "doubt": "<only when the question or key is unreadable, cut off, not a question, or looks wrong; or the passage is
+             on none of the pages>"}
+  The points' marks add up to the printed marks (a one-word 2-mark answer is ONE point worth 2: all or nothing; PSLE
+  Chinese 4-mark answers are usually two 2-mark points). One child line per point; it names the idea, never copies the
+  key's sentence. The printed marks win over the stored ones (the extraction misread some); the checker confirms them.
   Rewrites after a failed check go in out_fix<anything>.jsonl (same shape), which override out_N in name order.
 CHECKER OUTPUT: check_X.jsonl beside cpack_X.jsonl: {"id", "ok": true|false, "reason": "<when false>", "doubt": "<key>"}
 """
@@ -76,11 +81,17 @@ def questions(lang):
                 continue
             pages = set(r.get('pages') or [])
             ps = [p for p in passages if p['paper'] == r['paper'] and pages & set(p.get('pages') or [])]
+            # every 阅读理解二 passage page of the paper goes along: a passage can sit on pages before its questions, and a
+            # question page can overlap the OTHER passage (pilot, 29 Nov 2026: the right passage was then left out)
+            extra = {n for p in passages if p['paper'] == r['paper'] for n in p.get('pages') or []}
+            if pages:  # and the page before the first question page (the passage records miss some passages)
+                extra.add(min(pages) - 1)
             year = Path(f).parent.name
             out.append({'id': pp_id(r['id']), 'src': r['id'], 'paper': r['paper'], 'qno': r.get('qno'), 'marks': r['marks'],
                         'question': r['text'], 'key': r['answer'].strip(),
                         'pages': sorted({str(PAPERS / subj / year / 'pages' / f'p{n:04d}.jpg')
-                                         for n in sorted(pages | {n for p in ps for n in p.get('pages') or []})}),
+                                         for n in sorted(pages | extra | {n for p in ps for n in p.get('pages') or []})
+                                         if (PAPERS / subj / year / 'pages' / f'p{n:04d}.jpg').exists()}),
                         'passage_text': '\n'.join(p['text'] for p in ps)})
     return out
 
@@ -89,14 +100,31 @@ def key_sentences(key):
     return [s for s in (squash(x) for x in re.split(r'[。！？!?；;\n]', key)) if len(s) >= 8]
 
 
+def marks_of(q, rec):
+    """The writer's printed marks when given (the stored ones are sometimes misread), else the stored ones."""
+    m = rec.get('marks')
+    return m if isinstance(m, int) and not isinstance(m, bool) and 1 <= m <= 12 else q['marks']
+
+
+def copies_key(line, key, question='', n=6):
+    """True when an n-character run of the line (no spaces or punctuation) is in the key but not in the question: a
+    fragment of the key's wording gives the answer away even when no whole sentence is copied; words the question itself
+    uses ("参加这个比赛", "赞同老父亲的决定") give nothing away."""
+    a, b, qq = squash(line), squash(key), squash(question)
+    return any(a[i:i + n] in b and a[i:i + n] not in qq for i in range(len(a) - n + 1))
+
+
 def lint(q, rec):
     """Reasons a rubric fails the rules ([] = clean)."""
     bad = []
     pts, lines = rec.get('points'), rec.get('child_lines')
-    if not isinstance(pts, list) or not isinstance(lines, list):
+    if not isinstance(pts, list) or not isinstance(lines, list) or not pts:
         return ['shape']
-    if len(pts) != q['marks']:
-        bad.append('points != marks')
+    pm = [p.get('marks') if isinstance(p, dict) else None for p in pts]
+    if not all(isinstance(m, int) and not isinstance(m, bool) and 1 <= m <= 4 for m in pm):
+        bad.append('point marks')
+    elif sum(pm) != marks_of(q, rec):
+        bad.append('point marks != marks')
     if len(lines) != len(pts):
         bad.append('lines != points')
     ids = [p.get('id') for p in pts if isinstance(p, dict)]
@@ -116,7 +144,7 @@ def lint(q, rec):
     for c in lines:
         if not isinstance(c, str) or not 4 <= len(c.strip()) <= 80:
             bad.append('child line length')
-        elif squash(c) == squash(q['key']) or any(k in squash(c) for k in ks):
+        elif squash(c) == squash(q['key']) or any(k in squash(c) for k in ks) or copies_key(c, q['key'], q['question']):
             bad.append('child line copies the key')
         elif '!' in c or '！' in c:
             bad.append('exclamation')
@@ -125,15 +153,21 @@ def lint(q, rec):
 
 def fp(q, rec):
     """What a checker's verdict is tied to: the key, the question and the rubric text."""
-    body = json.dumps([q['key'], q['question'], rec.get('points'), rec.get('child_lines')], ensure_ascii=False, sort_keys=True)
+    body = json.dumps([q['key'], q['question'], marks_of(q, rec), rec.get('points'), rec.get('child_lines')], ensure_ascii=False,
+                      sort_keys=True)
     return hashlib.sha1(body.encode()).hexdigest()[:16]
 
 
+def natural(name):
+    """Sort key that puts round or fix 10 after 2 (plain string order does not)."""
+    return [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', name)]
+
+
 def written(lang):
-    """Latest writer output per id: out_N first, then out_fix* in name order."""
+    """Latest writer output per id: out_N first, then out_fix* in natural name order."""
     d = WORK / lang
     recs = {}
-    for f in sorted(d.glob('out_*.jsonl'), key=lambda p: (p.name.startswith('out_fix'), p.name)):
+    for f in sorted(d.glob('out_*.jsonl'), key=lambda p: (p.name.startswith('out_fix'), natural(p.name))):
         for x in jl(f):
             recs[x['id']] = x
     return recs
@@ -143,7 +177,7 @@ def verdicts(lang, qs, recs):
     """id -> verdict, counted only when the checker saw the exact text now on file (newest pack wins)."""
     d = WORK / lang
     out = {}
-    for cp in sorted(d.glob('cpack_*.jsonl')):
+    for cp in sorted(d.glob('cpack_*.jsonl'), key=lambda p: natural(p.name)):
         seen = {x['id']: x['fp'] for x in jl(cp)}
         for v in jl(cp.with_name(cp.name.replace('cpack_', 'check_'))):
             i = v.get('id')
@@ -159,6 +193,8 @@ def cmd_pack(a):
     d = WORK / a.lang
     if list(d.glob('pack_*.jsonl')) and not a.force:
         sys.exit(f'packs already in {d}; pass --force to rewrite them')
+    for p in d.glob('pack_*.jsonl'):  # --force: no stale pack from an earlier, larger run is left for a writer
+        p.unlink()
     by = collections.defaultdict(list)
     for q in qs:
         by[q['paper']].append(q)
@@ -194,7 +230,8 @@ def cmd_checkpack(a):
     qs = {q['id']: q for q in questions(a.lang)}
     recs = written(a.lang)
     have = verdicts(a.lang, qs, recs)
-    todo = [dict(qs[i], rubric={k: r[k] for k in ('points', 'child_lines')}, fp=fp(qs[i], r)) for i, r in recs.items()
+    todo = [dict(qs[i], marks=marks_of(qs[i], r), stored_marks=qs[i]['marks'], rubric={k: r[k] for k in ('points', 'child_lines')},
+                 fp=fp(qs[i], r)) for i, r in recs.items()
             if i in qs and not lint(qs[i], r) and not r.get('doubt') and i not in have]
     d = WORK / a.lang
     rnd = 1 + max([int(m.group(1)) for p in d.glob('cpack_r*_*.jsonl') if (m := re.match(r'cpack_r(\d+)_', p.name))] or [0])
@@ -227,9 +264,15 @@ def cmd_apply(a):
             prev = old.get(i)
             same = prev and prev['points'] == r['points'] and prev['child_lines'] == r['child_lines'] and prev['key_text'] == q['key']
             out.append({'qid': i, 'src': q['src'], 'key_text': q['key'], 'points': r['points'], 'child_lines': r['child_lines'],
-                        'marks': q['marks'], 'version': prev['version'] if same else (prev['version'] + 1 if prev else 1),
+                        'marks': marks_of(q, r), 'version': prev['version'] if same else (prev['version'] + 1 if prev else 1),
                         'approved': bool(same and prev.get('approved')), 'garbled': garbled(q['passage_text'])})
             c['ready'] += 1
+    # versions only go up and nothing is forgotten: a rubric not ready now is carried forward, unapproved
+    done = {x['qid'] for x in out}
+    for i, prev in old.items():
+        if i not in done:
+            out.append(dict(prev, approved=False))
+            c['carried (not ready now, unapproved)'] += 1
     write_jsonl(WORK / a.lang / 'rubrics.jsonl', out)
     write_jsonl(WORK / a.lang / 'doubts.jsonl', doubts)
     print(dict(c), f'-> {WORK / a.lang / "rubrics.jsonl"} (approved stays false until `approve`)')
@@ -253,13 +296,22 @@ def cmd_approve(a):
 
 def selftest():
     q = {'key': '因为他的小狗走丢了，所以他很伤心。他到处寻找小狗。', 'marks': 2, 'question': '小明为什么哭了？', 'passage_text': ''}
-    good = {'points': [{'id': 'p1', 'idea': '小狗走丢了', 'accept': ['狗不见了'], 'reject': ['狗死了']},
-                       {'id': 'p2', 'idea': '他很伤心', 'accept': ['难过']}],
+    good = {'points': [{'id': 'p1', 'marks': 1, 'idea': '小狗走丢了', 'accept': ['狗不见了'], 'reject': ['狗死了']},
+                       {'id': 'p2', 'marks': 1, 'idea': '他很伤心', 'accept': ['难过']}],
             'child_lines': ['说出小狗不见了', '说出他的心情']}
     assert lint(q, good) == [], lint(q, good)
-    assert 'points != marks' in lint(dict(q, marks=3), good)
+    assert 'point marks != marks' in lint(dict(q, marks=3), good)
+    assert lint(dict(q, marks=3), dict(good, marks=2)) == [] and marks_of(dict(q, marks=3), dict(good, marks=2)) == 2
+    one = {'points': [{'id': 'p1', 'marks': 2, 'idea': '写出"慈祥"', 'accept': ['慈祥']}], 'child_lines': ['写出描写奶奶的一个词语']}
+    assert lint(q, one) == [], lint(q, one)  # a one-word 2-mark answer: one point worth 2
+    assert 'point marks' in lint(q, dict(one, points=[dict(one['points'][0], marks=0)]))
     copy = dict(good, child_lines=['因为他的小狗走丢了，所以他很伤心', '说出他的心情'])
     assert 'child line copies the key' in lint(q, copy), lint(q, copy)
+    frag = dict(good, child_lines=['他的小狗走丢了', '说出他的心情'])
+    assert 'child line copies the key' in lint(q, frag), lint(q, frag)
+    echo = dict(q, question='小明的小狗走丢了以后，他有什么感受？')
+    assert not copies_key('说出小明的小狗走丢了以后的感受', echo['key'], echo['question'])  # words from the question are fine
+    assert natural('cpack_r10_1.jsonl') > natural('cpack_r2_1.jsonl') and natural('out_fix10') > natural('out_fix2')
     assert 'idea' in lint(q, dict(good, points=[dict(good['points'][0], idea=''), good['points'][1]]))
     assert 'point ids' in lint(q, dict(good, points=[good['points'][1], good['points'][0]]))
     assert 'lines != points' in lint(q, dict(good, child_lines=['说出小狗不见了']))

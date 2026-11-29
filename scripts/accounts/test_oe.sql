@@ -135,7 +135,10 @@ select pg_temp.fails($$select * from public.oe_for_parent('e0e0e0e0-0000-0000-00
 select pg_temp.fails($$select public.oe_submit('pp-e0e0000001', 'parent')$$, 'a parent cannot submit');
 select pg_temp.fails($$select * from public.oe_results()$$, 'a parent has no results of their own');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad', 'admin');
-select pg_temp.ok((select count(*) = 1 from public.oe_for_parent('e0e0e0e0-0000-0000-0000-0000000000b1')), 'the admin reads any child''s rows');
+select pg_temp.fails($$select * from public.oe_for_parent('e0e0e0e0-0000-0000-0000-0000000000b1')$$, 'an admin without the authenticator code (aal1) is refused');
+select set_config('request.jwt.claims', jsonb_build_object('sub', '00000000-0000-0000-0000-0000000000ad', 'aal', 'aal2',
+  'app_metadata', jsonb_build_object('role', 'admin'))::text, false);
+select pg_temp.ok((select count(*) = 1 from public.oe_for_parent('e0e0e0e0-0000-0000-0000-0000000000b1')), 'the admin at aal2 reads any child''s rows');
 select pg_temp.fails($$select public.oe_submit('pp-e0e0000001', 'admin')$$, 'the admin (no profile) cannot submit');
 select public.report_question('pp-e0e0000001', 'mark', 'my mark is wrong');
 reset role;
@@ -147,11 +150,16 @@ select pg_temp.fails($$select * from public.oe_for_parent('e0e0e0e0-0000-0000-00
 reset role;
 select pg_temp.ok((select count(*) = 1 from public.question_reports where kind = 'mark'), 'a "my mark is wrong" report is accepted');
 
--- ---- the key never travels with the question
+-- ---- the quiz readers skip open rows (the key never travels with a question)
 set role authenticated;
 select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000a2');
+select pg_temp.ok((select jsonb_array_length(public.pp_serve(array['pp-e0e0000001'])->'items') = 0), 'pp_serve sends no open question');
 select pg_temp.ok((select public.pp_serve(array['pp-e0e0000001'])::text not like '%SECRETKEY%'), 'pp_serve never sends an open question''s key');
+select pg_temp.ok((select count(*) = 0 from public.pp_pool('chinese', array['chi-yuedu-open-text'])), 'pp_pool lists no open question');
+select pg_temp.ok((select count(*) = 1 from public.pp_pool('chinese', array['chi-ciyu-choose']) where id = 'pp-e0e0000005'), 'pp_pool still lists the MCQ');
 reset role;
+select pg_temp.ok((select not exists (select 1 from public.pp_counts() c where c.subtopic in ('chi-yuedu-open-text', 'eng-comp-oe'))),
+                  'pp_counts counts no open question');
 
 -- ---- expiry and purge
 update public.oe_answers set expires_at = now() - interval '1 second' where answer = '第二次';

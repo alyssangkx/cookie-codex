@@ -6,7 +6,8 @@
 --
 -- What it adds:
 --   * pp_items.kind 'open': a past-paper open-ended question (no options, answer 0, no accept list: its key lives only in
---     oe_rubrics, so pp_serve and pp_seen never send it).
+--     oe_rubrics). pp_counts, pp_pool, pp_serve and pp_seen are re-created to skip open rows: the quiz cannot play them,
+--     so they must not count towards tiers or spend the serve quota (the answer page, step 3, gets its own read path).
 --   * public.oe_rubrics (service role only): the school key, the marking points, the child's checklist lines, total marks,
 --     approved. A question takes answers only while its rubric is approved and its pp_items row is active.
 --   * public.oe_answers (service role only): one row per typed answer, 90 days. No client reads or writes it directly.
@@ -104,6 +105,11 @@ begin
   if v_family is null then
     raise exception 'not allowed' using errcode = '42501';
   end if;
+  -- the child's own counter first: rate_hit locks its row until commit, so a child's parallel submits run one at a time
+  -- and the per-question count below cannot be raced
+  if not public.rate_hit('oe:' || v_uid::text, 12, interval '1 day') then
+    raise exception 'too many requests' using errcode = '53400';
+  end if;
   if length(v_text) not between 1 and 1200 then
     raise exception 'bad request' using errcode = '22023';
   end if;
@@ -122,8 +128,7 @@ begin
   if (select count(*) from public.oe_answers a where a.status in ('queued', 'claimed')) >= 400 then
     raise exception 'try again tomorrow' using errcode = '53400';
   end if;
-  if not public.rate_hit('oe:' || v_uid::text, 12, interval '1 day')
-     or not public.rate_hit('oef:' || v_family::text, 40, interval '1 day') then
+  if not public.rate_hit('oef:' || v_family::text, 40, interval '1 day') then
     raise exception 'too many requests' using errcode = '53400';
   end if;
   select a.id into v_prev from public.oe_answers a where a.child = v_uid and a.qid = p_qid
@@ -170,14 +175,14 @@ end $$;
 revoke execute on function public.oe_applied(bigint[]) from public, anon;
 grant execute on function public.oe_applied(bigint[]) to authenticated;
 
--- a parent's own (not deleted) child, or the admin for any child
+-- a parent's own (not deleted) child, or the admin (at aal2, as pp_seen and pp_usage_report) for any child
 create function public.oe_for_parent(p_child uuid)
 returns table (id bigint, qid text, answer text, marks_avail smallint, status text, marks_awarded smallint,
                confidence text, result jsonb, submitted_at timestamptz, marked_at timestamptz)
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  if not (coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'
-          or exists (select 1 from public.profiles p join public.families f on f.parent_id = p.parent_id
+  if not ((coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin' and coalesce(auth.jwt() ->> 'aal', '') = 'aal2')
+          or exists (select 1 from public.profiles p left join public.families f on f.parent_id = p.parent_id
                       where p.id = p_child and p.parent_id = auth.uid() and p.deleted_at is null and f.deleted_at is null)) then
     raise exception 'not allowed' using errcode = '42501';
   end if;
@@ -190,6 +195,102 @@ begin
 end $$;
 revoke execute on function public.oe_for_parent(uuid) from public, anon;
 grant execute on function public.oe_for_parent(uuid) to authenticated;
+
+-- ---------------------------------------------------------------- the quiz readers skip open rows
+-- (013 pp_counts, 010 pp_pool, 016 pp_serve and pp_seen, unchanged except for `and i.kind <> 'open'`; grants stay)
+create or replace function public.pp_counts()
+returns table (subject text, subtopic text, level text, n int)
+language sql stable security definer set search_path = '' as $$
+  select i.subject, i.subtopic, i.level, count(*)::int from public.pp_items i where i.active and i.kind <> 'open' group by i.subject, i.subtopic, i.level
+$$;
+
+create or replace function public.pp_pool(p_subject text, p_subtopics text[])
+returns table (id text, subtopic text, level text, ord int, grp text, seq int)
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.can_read_pp() then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  if coalesce(cardinality(p_subtopics), 0) not between 1 and 40 then
+    raise exception 'bad request' using errcode = '22023';
+  end if;
+  if not public.rate_hit('ppp:' || auth.uid()::text, case when private.pp_trusted() then 1200 else 120 end, interval '1 hour') then
+    raise exception 'too many requests' using errcode = '53400';
+  end if;
+  return query
+    select i.id, i.subtopic, i.level, i.ord, i.grp, i.seq from public.pp_items i
+     where i.active and i.kind <> 'open' and i.subject = p_subject and i.subtopic = any (p_subtopics)
+     order by i.subtopic, i.ord nulls last, i.id;
+end $$;
+
+create or replace function public.pp_serve(p_ids text[])
+returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid uuid := auth.uid();
+  v_day date := private.sg_today();
+  v_trusted boolean := private.pp_trusted();
+  v_family uuid;
+  v_created timestamptz;
+  v_limit int;
+  v_new text[];
+  v_mine int;
+  v_fam int;
+begin
+  if not private.can_read_pp() then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  if coalesce(cardinality(p_ids), 0) not between 1 and 15
+     or exists (select 1 from unnest(p_ids) x where x is null or x !~ '^pp-[0-9a-f]{10}$') then
+    raise exception 'bad request' using errcode = '22023';
+  end if;
+  if not public.rate_hit('pps:' || v_uid::text, case when v_trusted then 400 else 40 end, interval '1 hour') then
+    raise exception 'too many requests' using errcode = '53400';
+  end if;
+  select p.parent_id, p.created_at into v_family, v_created from public.profiles p where p.id = v_uid;
+  v_limit := case when v_trusted then 2000 when v_created > now() - interval '7 days' then 125 else 250 end;
+  -- ids this account has not been served today (the same question again the same day costs nothing)
+  select coalesce(array_agg(distinct x), '{}') into v_new from unnest(p_ids) x
+   where exists (select 1 from public.pp_items i where i.id = x and i.active and i.kind <> 'open')  -- 008: an inactive or unknown id costs nothing
+     and not exists (select 1 from private.pp_served s where s.user_id = v_uid and s.item_id = x and s.day = v_day);
+  if cardinality(v_new) > 0 then
+    select count(*) into v_mine from private.pp_served s where s.user_id = v_uid and s.day = v_day;
+    select count(distinct s.item_id) into v_fam from private.pp_served s where s.family = v_family and s.day = v_day;
+    if v_mine + cardinality(v_new) > v_limit
+       or (not v_trusted and v_family is not null
+           and v_fam + (select count(*) from unnest(v_new) x
+                         where not exists (select 1 from private.pp_served s where s.family = v_family and s.day = v_day and s.item_id = x)) > 400) then
+      insert into private.pp_flags (user_id, day, reason)
+      values (v_uid, v_day, case when v_mine + cardinality(v_new) > v_limit then 'account daily limit ' || v_limit else 'family daily limit 400' end)
+      on conflict (user_id, day) do nothing;
+      return jsonb_build_object('status', 'limit');
+    end if;
+    insert into private.pp_served (user_id, family, item_id, day)
+    select v_uid, v_family, x, v_day from unnest(v_new) x on conflict do nothing;
+  end if;
+  return jsonb_build_object('status', 'ok', 'items', coalesce((
+    select jsonb_agg(jsonb_build_object('id', i.id, 'subtopic', i.subtopic, 'level', i.level, 'pattern', i.pattern,
+                                        'stem', i.stem, 'options', i.options, 'answer', i.answer, 'figures', i.figures,
+                                        'year', i.year, 'grp', i.grp, 'seq', i.seq, 'explain', i.explain,
+                                        'kind', i.kind, 'accept', i.accept, 'scaffold', i.scaffold, 'seen', i.seen) order by i.id)
+      from public.pp_items i where i.active and i.kind <> 'open' and i.id = any (p_ids)), '[]'::jsonb));
+end $$;
+
+create or replace function public.pp_seen(p_child uuid)
+returns table (id text, subtopic text, level text, stem text, options jsonb, answer smallint, figures jsonb, grp text, seq int,
+               explain jsonb, kind text, accept jsonb, scaffold text, seen smallint)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if p_child is null or not private.may_see_child(p_child) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  return query
+    select i.id, i.subtopic, i.level, i.stem, i.options, i.answer, i.figures, i.grp, i.seq, i.explain, i.kind, i.accept, i.scaffold, i.seen
+      from public.pp_items i
+     where i.active and i.kind <> 'open'  -- a withdrawn item (migration 008) is never shown again
+       and exists (select 1 from private.pp_served s where s.user_id = p_child and s.item_id = i.id)
+     order by i.subtopic, i.grp nulls first, i.seq, i.id;
+end $$;
 
 -- ---------------------------------------------------------------- retention
 create function private.purge_oe() returns void

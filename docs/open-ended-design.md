@@ -58,7 +58,8 @@ Right after "Hand in" (no waiting for the model):
 1. The child's own answer, shown back.
 2. **The school key** (the model answer), labelled "The school's answer".
 3. **A point checklist**: one line per mark point, written for a 12-year-old from the rubric ("It says the bike tyre came
-   off"), each with a tick box. The child ticks the points their own answer already has. The line count equals the marks.
+   off"), each with a tick box. The child ticks the points their own answer already has. One line per point; a point carries its own marks (a one-word 2-mark answer is one point worth 2, all or nothing; a
+   4-mark Chinese answer is usually two 2-mark points), and the points add up to the printed marks (pilot, 29 Nov 2026).
 4. A line: "Your teacher-robot will check this tonight. Tomorrow you will see your mark. What you tick now helps you learn;
    it does not change your mark."
 
@@ -345,7 +346,7 @@ Each step ships on its own and can stop there.
    deleting a child removes rows.
 2. **Rubrics and the checklist wording.** A script `scripts/pastpapers/oe_rubrics.py` drafts points and child lines from
    the key (same pipeline as `section_explain.py`), a reviewer reads each passage and approves a sample; no rubric
-   without `approved`. Tests: every rubric's marks sum to the question's marks; every point has an idea and wording;
+   without `approved`. Tests: every rubric's point marks sum to the question's printed marks; every point has an idea and wording;
    no child line contains the key's exact sentence; a question with a garbled passage is never `approved`.
 3. **Answer page, key and checklist, no marking yet.** The answer box, draft, submit, key and checklist, and "waiting"
    state; the parent "Open answers" list with a "Mark it yourself" button. Tests (`node --test`): draft keeps text over a
