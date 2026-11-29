@@ -61,16 +61,33 @@ def squash(s):
 def garbled(text):
     """True when a passage text cannot be trusted as the marker's context: missing, short, or OCR debris (runs of Latin
     letters such as "ARR:", "BRE" inside a Chinese passage, or too few Chinese characters)."""
-    t = re.sub(r'\s+', '', text or '')
+    # OCRia markup is not debris: page headers and footers (school names, "TERM REVIEW") with their content, answer-grid
+    # boxes "[ ]", other tags (<u>) and Markdown
+    text = re.sub(r'<page_(header|footer)>.*?</page_\1>', '', text or '', flags=re.S)
+    text = re.sub(r'\[\s*\]|<[^>]{0,40}>|[`*_#|]', '', text)
+    t = re.sub(r'\s+', '', text)
     if len(t) < 80:
         return True
-    cjk = len(CJK.findall(t))
-    junk = len(re.findall(r'(?<![A-Za-z])[A-Z]{2,}(?![a-z])', text or ''))
-    return cjk / len(t) < 0.6 or junk * 100 / len(t) > 0.5
+    cjk = len(CJK.findall(t)) + len(re.findall(r'[\u3000-\u303f\uff00-\uffef“”‘’—…·]', t))  # Chinese punctuation counts
+    junk = len(re.findall(r'(?<![A-Za-z])[A-Z]{2,}(?![a-z])', text))
+    return cjk / len(t) < 0.75 or junk * 100 / len(t) > 0.5
+
+
+OCRIA = ROOT / 'ocria' / 'oe_passages'  # queue 58 (29 Nov 2026): OCRia-1's read of every page, far cleaner than the old OCR
+
+
+def ocria_pages():
+    """(subject, year, page) -> OCRia-1 text, when the server's read has been fetched."""
+    out = {}
+    for f in sorted(OCRIA.glob('out-*.jsonl')):
+        for x in jl(f):
+            out[(x['subject'], str(x['year']), int(x['page']))] = x['text']
+    return out
 
 
 def questions(lang):
     subj, section = LANGS[lang]
+    oc = ocria_pages()
     out = []
     for f in sorted(glob.glob(str(PAPERS / subj / '*' / 'merged.jsonl'))):
         passages = [p for p in jl(Path(f).parent / 'passages.jsonl') if p.get('section') == section]
@@ -93,6 +110,10 @@ def questions(lang):
                                          for n in sorted(pages | extra | {n for p in ps for n in p.get('pages') or []})
                                          if (PAPERS / subj / year / 'pages' / f'p{n:04d}.jpg').exists()}),
                         'passage_text': '\n'.join(p['text'] for p in ps)})
+            # the OCRia read of the same pages replaces the old passage text when every page has one
+            pt = [oc.get((subj, year, int(Path(x).name[1:5]))) for x in out[-1]['pages']]
+            if pt and all(pt):
+                out[-1]['passage_text'] = '\n'.join(pt)
     return out
 
 
@@ -319,6 +340,8 @@ def selftest():
     clean = '小明放学回家，发现他心爱的小狗不见了。' * 6
     assert not garbled(clean)
     assert garbled('根据 短文 的 内 容 ARR: 足球 场 上 BRE ARE ERASE Q18 ' * 3) and garbled('') and garbled('太短了')
+    assert not garbled('<page_footer>CL TERM REVIEW 2025</page_footer>[ ][ ][ ][ ]' * 20 + '今天早上在上课时，洁欣发现她心爱的原子笔不见了。' * 4)
+    assert not garbled('<page_header>B组（Q34—Q40）</page_header>\n今天早上在上课时，当洁欣打开文具盒想拿笔抄笔记时，<u>发现</u>她心爱的原子笔不见了。' * 3)
     print('selftest ok')
 
 
