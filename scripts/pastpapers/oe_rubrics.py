@@ -226,8 +226,12 @@ def verdicts(lang, qs, recs):
     out = {}
     for cp in sorted(d.glob('cpack_*.jsonl'), key=lambda p: natural(p.name)):
         seen = {x['id']: x['fp'] for x in jl(cp)}
+        m = re.match(r'cpack_r(\d+)_', cp.name)
+        paged = bool(m) and int(m.group(1)) >= 2  # from round 2 (1 Dec 2026) a verdict must name the page it was read on
         for v in jl(cp.with_name(cp.name.replace('cpack_', 'check_'))):
             i = v.get('id')
+            if paged and not re.match(r'\s*p\d{4}', str(v.get('reason') or '')):
+                continue
             if i in seen and i in recs and i in qs and seen[i] == fp(qs[i], recs[i]):
                 out[i] = v
     return out
