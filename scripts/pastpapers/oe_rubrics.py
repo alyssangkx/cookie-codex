@@ -186,6 +186,10 @@ def lint(q, rec):
             bad.append('reject')
         elif any(MARKING_NOTE.search(a) for a in rej):  # checkers, 1 Dec 2026: a reject line is an answer, never an instruction
             bad.append('marking note in reject')
+    # one phrasing may earn one point only (round-2 checker, 1 Dec 2026: two points accepted the same sentence)
+    acc_sets = [{squash(a) for a in p.get('accept') or [] if isinstance(a, str)} for p in pts if isinstance(p, dict)]
+    if any(acc_sets[i] & acc_sets[j] for i in range(len(acc_sets)) for j in range(i + 1, len(acc_sets))):
+        bad.append('same accept line in two points')
     ks = key_sentences(q['key'])
     for c in lines:
         if not isinstance(c, str) or not 4 <= len(c.strip()) <= 80:
@@ -383,6 +387,8 @@ def selftest():
     assert 'marking note in reject' in lint(q, note), lint(q, note)
     assert warn(q, {'points': [{'id': 'p1', 'marks': 3}]}) and not warn(q, good)
     assert not MARKING_NOTE.search('他考了85分') and MARKING_NOTE.search('只写一半（不足2分）')
+    twice = dict(good, points=[good['points'][0], dict(good['points'][1], accept=['狗不见了'])])
+    assert 'same accept line in two points' in lint(q, twice), lint(q, twice)
     assert 'point ids' in lint(q, dict(good, points=[good['points'][1], good['points'][0]]))
     assert 'lines != points' in lint(q, dict(good, child_lines=['说出小狗不见了']))
     assert fp(q, good) != fp(q, copy) and fp(q, good) == fp(dict(q), json.loads(json.dumps(good)))
