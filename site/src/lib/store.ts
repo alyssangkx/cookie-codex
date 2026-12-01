@@ -53,7 +53,7 @@ export interface SaveV1 {
     dailyQuizCap?: number; // quizzes per day (parent setting, owner 26 Nov 2026); missing or 0 = no limit. Optional: no schema bump
     // revision plan step 3 (owner, 1 Dec 2026; docs/revision-plan-2027.md). Both optional, off when missing: no schema bump.
     restDays?: number[]; // weekdays with no new quizzes (0 = Sunday .. 6 = Saturday); Daily Review stays open
-    cutoff?: string; // "HH:MM": no quizzes at all after this time of day (sleep), until midnight
+    cutoff?: string; // "HH:MM", 12:00-23:59: no quizzes at all after this time of day (sleep), until midnight
   };
   progress: Record<string, Partial<Record<Tier, TierState>>>;
   questions: Record<string, QState>;
@@ -342,9 +342,11 @@ export type DayBlock = 'time' | 'quizzes' | 'rest' | 'late';
 /** A rest day the parent set (weekday of `now`, local time). */
 export const restDay = (s: SaveV1, now = Date.now()) =>
   Array.isArray(s.settings?.restDays) && s.settings.restDays.includes(new Date(now).getDay());
-/** At or after the parent's evening cut-off ("HH:MM", local time) until midnight. */
+/** A valid evening cut-off: "HH:MM" from 12:00 to 23:59 (an early-morning value would block the whole day). */
+export const CUTOFF_RE = /^(1[2-9]|2[0-3]):([0-5]\d)$/;
+/** At or after the parent's evening cut-off (local time) until midnight. */
 export function pastCutoff(s: SaveV1, now = Date.now()) {
-  const m = /^(\d{2}):(\d{2})$/.exec(s.settings?.cutoff ?? '');
+  const m = CUTOFF_RE.exec(s.settings?.cutoff ?? '');
   if (!m) return false;
   const d = new Date(now);
   return d.getHours() * 60 + d.getMinutes() >= Number(m[1]) * 60 + Number(m[2]);
@@ -378,11 +380,27 @@ const goalDays = (s: SaveV1) =>
  * and rest days are safe.
  */
 export function liveStreak(s: SaveV1, now = Date.now()) {
-  const perWeek = new Map<string, number>();
-  for (const d of goalDays(s)) perWeek.set(weekId(d), (perWeek.get(weekId(d)) ?? 0) + 1);
-  const thisWeek = weekId(dayKey(now));
-  let n = (perWeek.get(thisWeek) ?? 0) >= WEEK_GOAL_DAYS ? 1 : 0;
-  for (let w = shiftDay(thisWeek, -7); (perWeek.get(w) ?? 0) >= WEEK_GOAL_DAYS; w = shiftDay(w, -7)) n++;
+  const goal = new Set(goalDays(s));
+  // a rest day the parent set counts as a goal day (revision plan step 3), so rest days never make the 4-day week
+  // unreachable. Judged by the current setting (rest days are not stored per day), and only up to today.
+  const rest = Array.isArray(s.settings?.restDays) ? s.settings.restDays : [];
+  const todayKey = dayKey(now);
+  // a week needs at least one real goal day: rest days fill the week, they never make one on their own
+  const weekDays = (monday: string) => {
+    let n = 0, real = 0;
+    for (let i = 0; i < 7; i++) {
+      const k = shiftDay(monday, i);
+      if (k > todayKey) break;
+      const [y, m, d] = k.split('-').map(Number);
+      if (goal.has(k)) { n++; real++; } else if (rest.includes(new Date(y, m - 1, d).getDay())) n++;
+    }
+    return real ? n : 0;
+  };
+  // never count weeks before the save began (or its first goal day, for saves whose createdAt is later than their days)
+  const thisWeek = weekId(todayKey);
+  const first = [weekId(dayKey(s.createdAt || now)), ...[...goal].map(weekId)].sort()[0];
+  let n = weekDays(thisWeek) >= WEEK_GOAL_DAYS ? 1 : 0;
+  for (let w = shiftDay(thisWeek, -7); w >= first && weekDays(w) >= WEEK_GOAL_DAYS; w = shiftDay(w, -7)) n++;
   return n;
 }
 

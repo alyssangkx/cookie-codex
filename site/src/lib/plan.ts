@@ -26,16 +26,25 @@ export function daysTo(date: string, now: number) {
   return Math.round((target - start) / DAY);
 }
 
-/** The banner: where the year is and what this stretch is for. Null outside the plan (after the papers). */
-export function banner(plan: Plan, now: number, psleDate: string): { title: string; focus: string } | null {
+/** "N weeks" (from two weeks out) or "N days": the one wording the banner and the parent page share. */
+export const timeLeft = (days: number) =>
+  days < 14 ? `${days} day${days === 1 ? '' : 's'}` : `${Math.round(days / 7)} weeks`;
+
+/**
+ * The banner: where the year is and what this stretch is for. Counts to the first written paper in the calendar file
+ * (expected dates until SEAB publishes them; the owner edits the file), and says so while the papers are on. Null outside
+ * the plan.
+ */
+export function banner(plan: Plan, now: number): { title: string; focus: string } | null {
   const phase = phaseOn(plan, now);
   if (!phase) return null;
-  const left = daysTo(psleDate, now);
+  const papers = plan.exams.find((e) => e.name === 'Written papers');
   const period = periodOn(plan, now);
-  const count = left == null || left < 0 ? ''
-    : left === 0 ? 'The written papers start today'
-    : left < 14 ? `${left} day${left === 1 ? '' : 's'} to the written papers`
-    : `${Math.round(left / 7)} weeks to the written papers`;
+  const left = papers ? daysTo(papers.start, now) : null;
+  const end = papers ? daysTo(papers.end, now) : null;
+  const count = left == null || end == null || end < 0 ? ''
+    : left <= 0 ? 'The written papers are on this week'
+    : `${timeLeft(left)} to the written papers`;
   const parts = [period?.name, phase.name, count].filter((x, i, all): x is string => !!x && all.indexOf(x) === i); // no name twice
   return { title: parts.join(' · '), focus: phase.focus };
 }

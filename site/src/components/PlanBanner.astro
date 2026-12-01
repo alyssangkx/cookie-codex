@@ -1,6 +1,6 @@
 ---
 // The PSLE 2027 revision plan strip (docs/revision-plan-2027.md step 1): term, phase, weeks to the written papers and
-// what this stretch is for. Filled on the device from the save's PSLE date (a parent setting); hidden outside the plan.
+// what this stretch is for. Counts to the first written paper in data/psle-2027.json; hidden outside the plan.
 import plan from '../data/psle-2027.json';
 const data = JSON.stringify({ periods: plan.periods, exams: plan.exams, phases: plan.phases });
 ---
@@ -10,10 +10,9 @@ const data = JSON.stringify({ periods: plan.periods, exams: plan.exams, phases: 
 </aside>
 <script type="application/json" id="plan-data" set:html={data} />
 <script>
-  import { load } from '../lib/store';
   import { banner, type Plan } from '../lib/plan';
   const el = document.getElementById('plan-banner');
-  const b = el && banner(JSON.parse(document.getElementById('plan-data')!.textContent!) as Plan, Date.now(), load().settings.psleDate);
+  const b = el && banner(JSON.parse(document.getElementById('plan-data')!.textContent!) as Plan, Date.now());
   if (el && b) {
     document.getElementById('plan-title')!.textContent = b.title;
     document.getElementById('plan-focus')!.textContent = b.focus;

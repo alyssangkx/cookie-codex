@@ -43,19 +43,21 @@ const schools = SCHOOLS.map((s) => {
 </Base>
 
 <script>
-  import { load, today, liveStreak, dayBlock, blockMessage, reviewDueCount, revisionDue, assignedPending, TIERS } from '../../lib/store';
+  import { load, today, liveStreak, dayBlock, blockMessage, reviewDueCount, revisionDue, assignedPending, restDay, TIERS } from '../../lib/store';
     const s = load();
     // a parent's assignments come first until a quiz on each is finished (names set as text only)
     const todo = assignedPending(s); // links already limited to sub-topic pages (ASSIGN_HREF)
-    if (todo.length) {
+    const tierBlock = dayBlock(s, 'tier');
+    if (todo.length && tierBlock !== 'rest' && tierBlock !== 'late') { // not on a rest day or past the cut-off: they could not start
       const ul = document.getElementById('assigned-list')!;
       for (const a of todo) { const li = document.createElement('li'), link = document.createElement('a'); link.href = a.href; link.textContent = a.name || a.sub; li.append(link); ul.append(li); }
       document.getElementById('assigned')!.hidden = false;
     }
   const t = today(s);
-  document.getElementById('goal')!.textContent =
-    `Today: ${Math.min(t.quizzes, s.settings.dailyGoalQuizzes)} of ${s.settings.dailyGoalQuizzes} quizzes` +
-    (t.quizzes >= s.settings.dailyGoalQuizzes ? ' ✓ goal met' : '');
+  document.getElementById('goal')!.textContent = restDay(s)
+    ? 'Today: rest day, no quiz goal' // a rest day counts as a goal day for the streak (liveStreak)
+    : `Today: ${Math.min(t.quizzes, s.settings.dailyGoalQuizzes)} of ${s.settings.dailyGoalQuizzes} quizzes` +
+      (t.quizzes >= s.settings.dailyGoalQuizzes ? ' ✓ goal met' : '');
   document.getElementById('goal-help')!.textContent = `Your daily goal is ${s.settings.dailyGoalQuizzes} quiz${s.settings.dailyGoalQuizzes === 1 ? '' : 'zes'} a day.`;
   const st = liveStreak(s);
   document.getElementById('streak')!.textContent = st ? `${st}-week streak` : 'Meet your goal on 4 days this week to start a streak';

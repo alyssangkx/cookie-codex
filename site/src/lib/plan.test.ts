@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { phaseOn, periodOn, daysTo, banner, topToFix, FIX_DAYS, type Plan } from './plan.ts';
+import { phaseOn, periodOn, daysTo, banner, timeLeft, topToFix, FIX_DAYS, type Plan } from './plan.ts';
 import { fresh } from './store.ts';
 import data from '../data/psle-2027.json' with { type: 'json' };
 
@@ -38,16 +38,20 @@ test('days to the papers count whole local days', () => {
   assert.equal(daysTo('soon', at(2027, 1, 1)), null);
 });
 
-test('the banner names the term, the phase and the countdown', () => {
-  const b = banner(plan, at(2027, 1, 4), '2027-09-30');
+test('the banner names the term, the phase and counts to the first written paper', () => {
+  const b = banner(plan, at(2027, 1, 4));
   assert.ok(b);
   assert.match(b!.title, /^Term 1 · Close the gaps · \d+ weeks to the written papers$/);
   assert.match(b!.focus, /top 3/);
-  assert.match(banner(plan, at(2027, 9, 25), '2027-09-30')!.title, /5 days to the written papers/);
-  assert.match(banner(plan, at(2026, 12, 15), '2027-09-30')!.title, /^Before P6 · \d+ weeks to the written papers$/); // no term in December, the name once
-  assert.match(banner(plan, at(2027, 8, 20), '2027-09-30')!.focus, /does not cover oral/); // honest about orals
-  assert.equal(banner(plan, at(2027, 11, 1), '2027-09-30'), null);
-  assert.doesNotMatch(banner(plan, at(2027, 1, 4), 'bad')!.title, /weeks/); // a bad date: no countdown, no crash
+  const first = plan.exams.find((e) => e.name === 'Written papers')!.start; // 2027-09-23 in the file
+  assert.equal(first, '2027-09-23');
+  assert.match(banner(plan, at(2027, 9, 18))!.title, /5 days to the written papers/);
+  assert.match(banner(plan, at(2027, 9, 25))!.title, /written papers are on this week/); // not "5 days to" during the papers
+  assert.doesNotMatch(banner(plan, at(2027, 9, 30))!.title, /written papers/); // after the last paper: no countdown
+  assert.match(banner(plan, at(2026, 12, 15))!.title, /^Before P6 · \d+ weeks to the written papers$/); // no term in December, the name once
+  assert.match(banner(plan, at(2027, 8, 20))!.focus, /does not cover oral/); // honest about orals
+  assert.equal(banner(plan, at(2027, 11, 1)), null);
+  assert.equal(timeLeft(17), '2 weeks'); assert.equal(timeLeft(13), '13 days'); assert.equal(timeLeft(1), '1 day');
 });
 
 test('top 3 to fix: most wrong answers in the last 14 days, one subject only', () => {

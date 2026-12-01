@@ -779,3 +779,27 @@ test('cleanSave keeps valid rest days and cut-off and drops bad ones', () => {
   assert.equal(bad.settings.restDays, undefined);
   assert.equal(bad.settings.cutoff, undefined);
 });
+
+test('rest days count as goal days for the weekly streak, and the streak never counts weeks before the save', () => {
+  const s = fresh();
+  s.createdAt = new Date(2026, 10, 2).getTime(); // Mon 2 Nov 2026
+  const goalOn = (y: number, m: number, d: number) => { s.days[dayKey(new Date(y, m, d, 12).getTime())] = { quizzes: 2, min: 20, correct: 1, total: 2, goal: true }; };
+  s.settings.restDays = [0, 6, 3, 4]; // Sun, Sat, Wed, Thu: only Mon, Tue, Fri can hold quizzes
+  goalOn(2026, 10, 9); goalOn(2026, 10, 10); // week of 9 Nov: 2 goal days + 4 rest days
+  assert.equal(liveStreak(s, new Date(2026, 10, 15, 20).getTime()), 1); // Sun 15 Nov: that week reached 4
+  s.settings.restDays = [0, 1, 2, 3, 4, 5, 6]; // every day a rest day: the week of 2 Nov has no real goal day, so no free week
+  assert.equal(liveStreak(s, new Date(2026, 10, 15, 20).getTime()), 1);
+  assert.equal(liveStreak(s, new Date(2026, 10, 22, 20).getTime()), 1); // an all-rest week in progress keeps it, adds nothing
+  delete s.settings.restDays;
+  assert.equal(liveStreak(s, new Date(2026, 10, 15, 20).getTime()), 0); // without rest days 2 goal days are not a week
+});
+
+test('an early-morning cut-off is ignored (it would block the whole day)', () => {
+  mockStorage({}); resetUnlimitedCache();
+  const s = fresh();
+  s.settings.cutoff = '00:30';
+  assert.equal(pastCutoff(s, new Date(2026, 10, 16, 10).getTime()), false);
+  assert.equal(cleanSave(JSON.parse(JSON.stringify(s))).settings.cutoff, undefined);
+  s.settings.cutoff = '12:00';
+  assert.equal(pastCutoff(s, new Date(2026, 10, 16, 12, 0).getTime()), true);
+});

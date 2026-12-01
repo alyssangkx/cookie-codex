@@ -121,8 +121,8 @@ const data = {
             <label class="check"><input type="checkbox" name="rest" value="6" /> Sat</label>
             <label class="check"><input type="checkbox" name="rest" value="0" /> Sun</label>
           </fieldset>
-          <label for="cutoff">No quizzes after (leave empty for none)</label>
-          <input id="cutoff" type="time" step="900" />
+          <label for="cutoff">No quizzes after, in the evening (leave empty for none)</label>
+          <input id="cutoff" type="time" step="900" min="12:00" max="23:45" />
           <p class="note">Rest days and an evening cut-off follow the PSLE revision plan: two rest days a week in the June holidays, and 9 or more hours of sleep.</p>
         </div>
         <p class="saved" id="saved" role="status" aria-live="polite"></p>
@@ -253,10 +253,10 @@ const data = {
 </style>
 
 <script>
-  import { load, save, migrate, SCHEMA, REVISION_MAX, ASSIGN_MAX, assignedPending, finishedOn, backupLocal, liveStreak, today, dayKey, quizzesToday, DAILY_QUIZ_CAP, QUIZ_CAP_MAX, quizCapOf, exportCode, importCode, LEFT_BLANK, inReview } from '../../lib/store';
+  import { load, save, migrate, SCHEMA, REVISION_MAX, ASSIGN_MAX, assignedPending, finishedOn, backupLocal, liveStreak, today, dayKey, quizzesToday, DAILY_QUIZ_CAP, QUIZ_CAP_MAX, quizCapOf, exportCode, importCode, LEFT_BLANK, inReview, CUTOFF_RE } from '../../lib/store';
   import type { SaveV1, Tier } from '../../lib/store';
   import { cleanSave } from '../../lib/cleansave';
-  import { topToFix } from '../../lib/plan';
+  import { topToFix, daysTo, timeLeft } from '../../lib/plan';
   import { ppMode, isPpId, ppSubjectOf, cleanExplain, typedShape, underlineMarks, isTextFig, type PpExplain } from '../../lib/pastpaper';
   import { textFigureHtml } from '../../lib/passageset';
     import { grownup as supabase, supabase as player, callFunction, callParentApi, roleOf } from '../../lib/supabase';
@@ -752,11 +752,9 @@ const data = {
     const el = $('saved'); el.textContent = msg;
     clearTimeout(savedTimer); savedTimer = window.setTimeout(() => (el.textContent = ''), 2500);
   }
-  function weeksText() {
-    const d = new Date(s.settings.psleDate + 'T00:00:00').getTime();
-    if (isNaN(d)) { $('weeks').textContent = ''; return; }
-    const w = Math.ceil((d - Date.now()) / (7 * DAY));
-    $('weeks').textContent = w > 0 ? `About ${w} week${w === 1 ? '' : 's'} left.` : 'That date has passed.';
+  function weeksText() { // the same wording as the plan banner (lib/plan.ts timeLeft)
+    const d = daysTo(s.settings.psleDate, Date.now());
+    $('weeks').textContent = d == null ? '' : d > 0 ? `About ${timeLeft(d)} left.` : d === 0 ? 'That is today.' : 'That date has passed.';
   }
   function initSettings() {
             const cap = $<HTMLInputElement>('cap'), goal = $<HTMLInputElement>('goal'), extra = $<HTMLInputElement>('extra'), psle = $<HTMLInputElement>('psle'), qcap = $<HTMLInputElement>('qcap');
@@ -784,7 +782,7 @@ const data = {
       if (psle.value) x.settings.psleDate = psle.value;
       const days = rest.filter((r) => r.checked).map((r) => Number(r.value)).sort();
       if (days.length) x.settings.restDays = days; else delete x.settings.restDays;
-      if (/^([01]\d|2[0-3]):[0-5]\d$/.test(cutoff.value)) x.settings.cutoff = cutoff.value; else delete x.settings.cutoff;
+      if (CUTOFF_RE.test(cutoff.value)) x.settings.cutoff = cutoff.value; else delete x.settings.cutoff; // evening times only
     };
     const fillRest = () => {
       for (const r of rest) r.checked = (s.settings.restDays ?? []).includes(Number(r.value));

@@ -133,7 +133,7 @@ def marks_of(q, rec):
 
 
 # instruction words, or a mark count after 得/给/足/多 ("得1分", "不足2分"); a bare score is an answer ("他考了85分")
-MARKING_NOTE = re.compile(r'给分|扣分|酌情|只得|部分分|半分|[得给足多]\s*\d\s*分')
+MARKING_NOTE = re.compile(r'给分|扣分|酌情|只得|部分分|[给得]半分|[得给足多]\s*\d+\s*分(?![钟给开])')
 
 
 def warn(q, rec):
@@ -234,9 +234,10 @@ def verdicts(lang, qs, recs):
         paged = bool(m) and int(m.group(1)) >= 2  # from round 2 (1 Dec 2026) a verdict must name the page it was read on
         for v in jl(cp.with_name(cp.name.replace('cpack_', 'check_'))):
             i = v.get('id')
-            if paged and not re.match(r'\s*p\d{4}', str(v.get('reason') or '')):
-                continue
             if i in seen and i in recs and i in qs and seen[i] == fp(qs[i], recs[i]):
+                if paged and not re.match(r'\s*p\d{4}', str(v.get('reason') or '')):
+                    out.pop(i, None)  # a newer check without its page: unverified, never the older verdict
+                    continue
                 out[i] = v
     return out
 
@@ -387,6 +388,7 @@ def selftest():
     assert 'marking note in reject' in lint(q, note), lint(q, note)
     assert warn(q, {'points': [{'id': 'p1', 'marks': 3}]}) and not warn(q, good)
     assert not MARKING_NOTE.search('他考了85分') and MARKING_NOTE.search('只写一半（不足2分）')
+    assert not MARKING_NOTE.search('他把饼一半分给了妹妹') and not MARKING_NOTE.search('多2分钟') and MARKING_NOTE.search('得10分')
     twice = dict(good, points=[good['points'][0], dict(good['points'][1], accept=['狗不见了'])])
     assert 'same accept line in two points' in lint(q, twice), lint(q, twice)
     assert 'point ids' in lint(q, dict(good, points=[good['points'][1], good['points'][0]]))
@@ -397,6 +399,18 @@ def selftest():
     assert garbled('根据 短文 的 内 容 ARR: 足球 场 上 BRE ARE ERASE Q18 ' * 3) and garbled('') and garbled('太短了')
     assert not garbled('<page_footer>CL TERM REVIEW 2025</page_footer>[ ][ ][ ][ ]' * 20 + '今天早上在上课时，洁欣发现她心爱的原子笔不见了。' * 4)
     assert not garbled('<page_header>B组（Q34—Q40）</page_header>\n今天早上在上课时，当洁欣打开文具盒想拿笔抄笔记时，<u>发现</u>她心爱的原子笔不见了。' * 3)
+    import tempfile, shutil
+    global WORK
+    old, WORK = WORK, Path(tempfile.mkdtemp(prefix='oerub-selftest-', dir='/data/alvin/tmp/cookie-codex'))
+    try:
+        d = WORK / 'zh'; d.mkdir(parents=True)
+        q1 = dict(q, id='pp-0000000001', src='x', paper='x', marks=2, pages=[], passage_found=True)
+        f1 = fp(q1, good)
+        write_jsonl(d / 'cpack_r1_1.jsonl', [{'id': q1['id'], 'fp': f1}]); write_jsonl(d / 'check_r1_1.jsonl', [{'id': q1['id'], 'ok': True}])
+        write_jsonl(d / 'cpack_r2_1.jsonl', [{'id': q1['id'], 'fp': f1}]); write_jsonl(d / 'check_r2_1.jsonl', [{'id': q1['id'], 'ok': False, 'reason': 'no page'}])
+        assert q1['id'] not in verdicts('zh', {q1['id']: q1}, {q1['id']: good}), 'an unpaged newer verdict must not leave the old pass'
+    finally:
+        shutil.rmtree(WORK); WORK = old
     print('selftest ok')
 
 
