@@ -132,6 +132,17 @@ def marks_of(q, rec):
     return m if isinstance(m, int) and not isinstance(m, bool) and 1 <= m <= 12 else q['marks']
 
 
+# instruction words, or a mark count after 得/给/足/多 ("得1分", "不足2分"); a bare score is an answer ("他考了85分")
+MARKING_NOTE = re.compile(r'给分|扣分|酌情|只得|部分分|半分|[得给足多]\s*\d\s*分')
+
+
+def warn(q, rec):
+    """Reasons a checker should look harder (never a failure): a single point worth 3+ marks usually bundles several of
+    the key's ideas into all-or-nothing (the commonest checker fault, 1 Dec 2026)."""
+    return ['one point of 3+ marks'] if any(isinstance(p, dict) and isinstance(p.get('marks'), int) and p['marks'] >= 3
+                                           for p in rec.get('points') or []) else []
+
+
 def copies_key(line, key, question='', n=6):
     """True when an n-character run of the line (no spaces or punctuation) is in the key but not in the question: a
     fragment of the key's wording gives the answer away even when no whole sentence is copied; words the question itself
@@ -173,6 +184,8 @@ def lint(q, rec):
             bad.append('accept')
         if not isinstance(rej, list) or len(rej) > 8 or not all(isinstance(a, str) and 1 <= len(a.strip()) <= 200 for a in rej):
             bad.append('reject')
+        elif any(MARKING_NOTE.search(a) for a in rej):  # checkers, 1 Dec 2026: a reject line is an answer, never an instruction
+            bad.append('marking note in reject')
     ks = key_sentences(q['key'])
     for c in lines:
         if not isinstance(c, str) or not 4 <= len(c.strip()) <= 80:
@@ -263,6 +276,8 @@ def cmd_lint(a):
             continue
         for b in lint(qs[i], r) or ['clean']:
             c[b] += 1
+        for b in warn(qs[i], r):
+            c['WARN ' + b] += 1
         if r.get('doubt'):
             c['doubt'] += 1
     print(f'{len(recs)} written of {len(qs)}:', dict(c.most_common()))
@@ -360,6 +375,10 @@ def selftest():
     assert not copies_key('说出小明的小狗走丢了以后的感受', echo['key'], echo['question'])  # words from the question are fine
     assert natural('cpack_r10_1.jsonl') > natural('cpack_r2_1.jsonl') and natural('out_fix10') > natural('out_fix2')
     assert 'idea' in lint(q, dict(good, points=[dict(good['points'][0], idea=''), good['points'][1]]))
+    note = dict(good, points=[dict(good['points'][0], reject=['只写狗不见了，可酌情给分']), good['points'][1]])
+    assert 'marking note in reject' in lint(q, note), lint(q, note)
+    assert warn(q, {'points': [{'id': 'p1', 'marks': 3}]}) and not warn(q, good)
+    assert not MARKING_NOTE.search('他考了85分') and MARKING_NOTE.search('只写一半（不足2分）')
     assert 'point ids' in lint(q, dict(good, points=[good['points'][1], good['points'][0]]))
     assert 'lines != points' in lint(q, dict(good, child_lines=['说出小狗不见了']))
     assert fp(q, good) != fp(q, copy) and fp(q, good) == fp(dict(q), json.loads(json.dumps(good)))
