@@ -63,7 +63,8 @@ def garbled(text):
     letters such as "ARR:", "BRE" inside a Chinese passage, or too few Chinese characters)."""
     # OCRia markup is not debris: page headers and footers (school names, "TERM REVIEW") with their content, answer-grid
     # boxes "[ ]", other tags (<u>) and Markdown
-    text = re.sub(r'<page_(header|footer)>.*?</page_\1>', '', text or '', flags=re.S)
+    text = re.sub(r'```[a-z]*\n?', '', text or '')  # OCRia wraps a page in ```markdown fences
+    text = re.sub(r'<page_(header|footer)>.*?</page_\1>', '', text, flags=re.S)
     text = re.sub(r'\[\s*\]|<[^>]{0,40}>|[`*_#|]', '', text)
     t = re.sub(r'\s+', '', text)
     if len(t) < 80:
@@ -104,16 +105,20 @@ def questions(lang):
             if pages:  # and the page before the first question page (the passage records miss some passages)
                 extra.add(min(pages) - 1)
             year = Path(f).parent.name
-            out.append({'id': pp_id(r['id']), 'src': r['id'], 'paper': r['paper'], 'qno': r.get('qno'), 'marks': r['marks'],
+            out.append({'id': pp_id(r['id']), 'src': r['id'], 'paper': r['paper'], 'year': int(year), 'qno': r.get('qno'), 'marks': r['marks'],
                         'question': r['text'], 'key': r['answer'].strip(),
                         'pages': sorted({str(PAPERS / subj / year / 'pages' / f'p{n:04d}.jpg')
                                          for n in sorted(pages | extra | {n for p in ps for n in p.get('pages') or []})
                                          if (PAPERS / subj / year / 'pages' / f'p{n:04d}.jpg').exists()}),
                         'passage_text': '\n'.join(p['text'] for p in ps)})
-            # the OCRia read of the same pages replaces the old passage text when every page has one
-            pt = [oc.get((subj, year, int(Path(x).name[1:5]))) for x in out[-1]['pages']]
-            if pt and all(pt):
-                out[-1]['passage_text'] = '\n'.join(pt)
+            # the marker's passage text comes only from the matched passage records' pages (the wider page set is for the
+            # writer's eyes and may hold the other passage or the previous section); the OCRia read replaces the old text
+            # when every one of those pages was read. No matched passage: no text, so it can never be approved.
+            ppages = sorted({n for p in ps for n in p.get('pages') or []})
+            pt = [oc.get((subj, year, n)) for n in ppages]
+            if ppages and all(x is not None for x in pt):
+                out[-1]['passage_text'] = '\n'.join(x for x in pt if x)
+            out[-1]['passage_found'] = bool(ps)
     return out
 
 
@@ -133,6 +138,13 @@ def copies_key(line, key, question='', n=6):
     uses ("参加这个比赛", "赞同老父亲的决定") give nothing away."""
     a, b, qq = squash(line), squash(key), squash(question)
     return any(a[i:i + n] in b and a[i:i + n] not in qq for i in range(len(a) - n + 1))
+
+
+def seen_question(q, rec):
+    """The real question the writer read on the page (when the stored one is wrong), trusted as question wording only
+    when it does not itself carry the key's wording: a writer cannot switch the copy rule off by pasting the key there."""
+    s = str(rec.get('question_seen') or '')
+    return '' if not s or copies_key(s, q['key'], q['question']) or any(k in squash(s) for k in key_sentences(q['key'])) else s
 
 
 def lint(q, rec):
@@ -165,7 +177,7 @@ def lint(q, rec):
     for c in lines:
         if not isinstance(c, str) or not 4 <= len(c.strip()) <= 80:
             bad.append('child line length')
-        elif squash(c) == squash(q['key']) or any(k in squash(c) for k in ks) or copies_key(c, q['key'], q['question'] + ' ' + str(rec.get('question_seen') or '')):
+        elif squash(c) == squash(q['key']) or any(k in squash(c) for k in ks) or copies_key(c, q['key'], q['question'] + ' ' + seen_question(q, rec)):
             bad.append('child line copies the key')
         elif '!' in c or '！' in c:
             bad.append('exclamation')
@@ -174,7 +186,8 @@ def lint(q, rec):
 
 def fp(q, rec):
     """What a checker's verdict is tied to: the key, the question and the rubric text."""
-    body = json.dumps([q['key'], q['question'], marks_of(q, rec), rec.get('points'), rec.get('child_lines')], ensure_ascii=False,
+    body = json.dumps([q['key'], q['question'], marks_of(q, rec), rec.get('points'), rec.get('child_lines'),
+                       str(rec.get('question_seen') or '')], ensure_ascii=False,
                       sort_keys=True)
     return hashlib.sha1(body.encode()).hexdigest()[:16]
 
@@ -210,13 +223,18 @@ def verdicts(lang, qs, recs):
 def cmd_pack(a):
     qs = questions(a.lang)
     if a.years:  # e.g. 2024-2026 (owner, 1 Dec 2026: the recent papers first)
-        lo, _, hi = a.years.partition('-')
-        qs = [q for q in qs if int(lo) <= int(q['src'].split('-')[1]) <= int(hi or lo)]
+        m = re.fullmatch(r'(\d{4})(?:-(\d{4}))?', a.years)
+        if not m:
+            sys.exit('--years takes YYYY or YYYY-YYYY')
+        lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
+        qs = [q for q in qs if lo <= q['year'] <= hi]
     if a.limit:
         qs = qs[:a.limit]
     d = WORK / a.lang
     if list(d.glob('pack_*.jsonl')) and not a.force:
         sys.exit(f'packs already in {d}; pass --force to rewrite them')
+    if list(d.glob('out_*.jsonl')) or list(d.glob('cpack_*.jsonl')):  # renumbered packs would let writers overwrite them
+        sys.exit(f'writer or checker output is in {d}; move it to a sub-folder before repacking')
     for p in d.glob('pack_*.jsonl'):  # --force: no stale pack from an earlier, larger run is left for a writer
         p.unlink()
     by = collections.defaultdict(list)
@@ -289,7 +307,8 @@ def cmd_apply(a):
             same = prev and prev['points'] == r['points'] and prev['child_lines'] == r['child_lines'] and prev['key_text'] == q['key']
             out.append({'qid': i, 'src': q['src'], 'key_text': q['key'], 'points': r['points'], 'child_lines': r['child_lines'],
                         'marks': marks_of(q, r), 'version': prev['version'] if same else (prev['version'] + 1 if prev else 1),
-                        'approved': bool(same and prev.get('approved')), 'garbled': garbled(q['passage_text'])})
+                        'approved': bool(same and prev.get('approved')), 'garbled': garbled(q['passage_text']),
+                        'passage_found': q['passage_found']})
             c['ready'] += 1
     # versions only go up and nothing is forgotten: a rubric not ready now is carried forward, unapproved
     done = {x['qid'] for x in out}
@@ -309,8 +328,8 @@ def cmd_approve(a):
     c = collections.Counter()
     for r in rs:
         if r['qid'] in ids:
-            if r['garbled']:
-                c['refused: passage text garbled'] += 1
+            if r['garbled'] or not r.get('passage_found', False):
+                c['refused: passage text garbled or not found'] += 1
             else:
                 r['approved'] = True
                 c['approved'] += 1
@@ -333,6 +352,10 @@ def selftest():
     assert 'child line copies the key' in lint(q, copy), lint(q, copy)
     frag = dict(good, child_lines=['他的小狗走丢了', '说出他的心情'])
     assert 'child line copies the key' in lint(q, frag), lint(q, frag)
+    sneak = dict(frag, question_seen=q['key'])
+    assert 'child line copies the key' in lint(q, sneak), 'question_seen must not switch the copy rule off'
+    assert fp(q, frag) != fp(q, sneak)
+    assert not garbled('```markdown\n' + '今天早上在上课时，洁欣发现她心爱的原子笔不见了。' * 4 + '\n```')
     echo = dict(q, question='小明的小狗走丢了以后，他有什么感受？')
     assert not copies_key('说出小明的小狗走丢了以后的感受', echo['key'], echo['question'])  # words from the question are fine
     assert natural('cpack_r10_1.jsonl') > natural('cpack_r2_1.jsonl') and natural('out_fix10') > natural('out_fix2')
