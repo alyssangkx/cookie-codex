@@ -3,7 +3,7 @@
 One agent writes a rubric from the school key (and the passage pages), a SEPARATE agent checks it; this script packs,
 lints, ties verdicts to the exact text checked, and applies. Nothing here uploads; nothing is approved without a person.
 
-  oe_rubrics.py pack LANG [--per N] [--limit N]  writer packs -> WORK/LANG/pack_N.jsonl (writers fill out_N.jsonl)
+  oe_rubrics.py pack LANG [--per N] [--limit N] [--years Y1-Y2]  writer packs -> WORK/LANG/pack_N.jsonl (writers fill out_N.jsonl)
   oe_rubrics.py lint LANG                         the rule checks, counted by reason
   oe_rubrics.py checkpack LANG                    lint-clean rubrics without a verdict that still holds -> cpack_rR_N.jsonl
                                                   (checkers fill check_rR_N.jsonl)
@@ -209,6 +209,9 @@ def verdicts(lang, qs, recs):
 
 def cmd_pack(a):
     qs = questions(a.lang)
+    if a.years:  # e.g. 2024-2026 (owner, 1 Dec 2026: the recent papers first)
+        lo, _, hi = a.years.partition('-')
+        qs = [q for q in qs if int(lo) <= int(q['src'].split('-')[1]) <= int(hi or lo)]
     if a.limit:
         qs = qs[:a.limit]
     d = WORK / a.lang
@@ -357,6 +360,7 @@ def main():
             s.add_argument('--per', type=int, default=12)
         if name == 'pack':
             s.add_argument('--limit', type=int, default=0)
+            s.add_argument('--years', default='', help='YYYY or YYYY-YYYY')
             s.add_argument('--force', action='store_true')
     sp.add_parser('selftest')
     a = ap.parse_args()
