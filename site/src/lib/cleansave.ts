@@ -95,6 +95,8 @@ export function cleanSave(raw: unknown): SaveV1 {
     dailyGoalQuizzes: typeof st.dailyGoalQuizzes === 'number' ? num(st.dailyGoalQuizzes, 0, 1000) : f.settings.dailyGoalQuizzes,
     extraTime: st.extraTime === true, psleDate: str(st.psleDate, 20) || f.settings.psleDate, playerName: str(st.playerName, 40),
     ...(typeof st.dailyQuizCap === 'number' ? { dailyQuizCap: num(st.dailyQuizCap, 0, QUIZ_CAP_MAX) } : {}),
+    ...(Array.isArray(st.restDays) ? { restDays: [...new Set(st.restDays.filter((d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6))].sort() as number[] } : {}),
+    ...(typeof st.cutoff === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(st.cutoff) ? { cutoff: st.cutoff } : {}),
   };
 
   for (const [sub, tiers] of entries(r.progress)) {

@@ -91,13 +91,17 @@ export function suggestions(
   const block = dayBlock(s, 'tier');
   if (block === 'time')
     return [{ kind: 'done', title: 'Done for today!', reason: "You have used today's training time. See your cards and come back tomorrow.", href: '/collection/' }];
+  if (block === 'late')
+    return [{ kind: 'done', title: 'Time to rest', reason: `It is past ${s.settings.cutoff}. Sleep helps you remember what you learned. Come back tomorrow.`, href: '/collection/' }];
 
-  if (block === 'quizzes') {
+  if (block === 'quizzes' || block === 'rest') {
     // quiz cap reached done: only Daily Review (retests) is still open
     const out: Suggestion[] = [];
     if (ctx.dueCount > 0)
       out.push({ kind: 'review', title: 'Daily Review', reason: `${ctx.dueCount} question${ctx.dueCount === 1 ? ' is' : 's are'} ready to retest. One review asks ${reviewSize(ctx.dueCount)}.`, href: '/quiz/?mode=review' });
-    out.push({ kind: 'done', title: `${quizCapOf(s)} quizzes done today`, reason: 'See your cards and come back tomorrow.', href: '/collection/' });
+    out.push(block === 'rest'
+      ? { kind: 'done', title: 'Rest day', reason: 'No new quizzes today. See your cards and come back tomorrow.', href: '/collection/' }
+      : { kind: 'done', title: `${quizCapOf(s)} quizzes done today`, reason: 'See your cards and come back tomorrow.', href: '/collection/' });
     return out;
   }
 

@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PlanBanner from '../../components/PlanBanner.astro';
 import { SCHOOLS, subsOf, hasContent, unitName, banksHash } from '../../lib/train';
 
 const schools = SCHOOLS.map((s) => {
@@ -11,6 +12,7 @@ const schools = SCHOOLS.map((s) => {
   <section class="wrap train-hub" data-banks={banksHash}>
     <h1>Schools of Mastery</h1>
     <p class="lede">Train every day, clear tiers and earn cookie cards. Each sub-topic has three tiers: Basic, Intermediate and Competent.</p>
+    <PlanBanner />
 
     <section class="assigned" id="assigned" aria-labelledby="assigned-h" hidden>
       <h2 id="assigned-h">To do first: set by your parent (one 10-question quiz each)</h2>

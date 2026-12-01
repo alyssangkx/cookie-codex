@@ -36,6 +36,12 @@ const playableCount = (g: (typeof groups)[number]) => g.subs.reduce((n, s) => n 
       </div>
     </section>
 
+    <section class="th-fix" id="th-fix" aria-labelledby="th-fix-h" hidden>
+      <h2 id="th-fix-h">Top 3 to fix</h2>
+      <p class="th-muted">Most wrong answers in the last 14 days. A short quiz on each this week helps most.</p>
+      <ol id="th-fix-list"></ol>
+    </section>
+
     <section class="th-syl" aria-labelledby="th-syl-h">
       <h2 id="th-syl-h">All {unitName(school.id as School)}</h2>
       <div class="th-topics">
@@ -97,6 +103,7 @@ const playableCount = (g: (typeof groups)[number]) => g.subs.reduce((n, s) => n 
   import { load, tierState, poolProgress, syncParkedStored, reviewDueCount, isDue, TIERS, TIER_NAME } from '../../../lib/store';
   import { nextTier, dueFromStored, stopCount, goalFlags, stopsText, poolRightText, tierFlags } from '../../../lib/section';
   import { esc } from '../../../lib/boldans';
+  import { topToFix } from '../../../lib/plan';
   import { topicPower, schoolPower, suggestions, dueCount, groupByTopic, unitName, type SubInfo, type Suggestion } from '../../../lib/suggest';
 
   const root = document.querySelector<HTMLElement>('.train-home[data-school]');
@@ -106,6 +113,20 @@ const playableCount = (g: (typeof groups)[number]) => g.subs.reduce((n, s) => n 
     const subs: Info[] = JSON.parse(dataEl.textContent || '[]');
     const s = load();
     const now = Date.now();
+
+    // revision plan step 2: the subject's top 3 to fix (names and links as text and attributes only)
+    const fix = topToFix(s, new Set(subs.map((y) => y.id)), now);
+    if (fix.length) {
+      const ol = document.getElementById('th-fix-list')!;
+      for (const f of fix) {
+        const y = subs.find((x) => x.id === f.sub)!;
+        const li = document.createElement('li'), a = document.createElement('a'), meta = document.createElement('span');
+        a.href = `/train/${root.dataset.school}/${y.slug}/`; a.textContent = y.name;
+        meta.className = 'th-muted'; meta.textContent = ` ${f.wrong} wrong · ${f.acc}% right`;
+        li.append(a, meta); ol.append(li);
+      }
+      document.getElementById('th-fix')!.hidden = false;
+    }
 
 
     // one chip per section: a dot per stop (filled when reached) and a line of text. A stop is counted as the section page
@@ -231,6 +252,9 @@ const playableCount = (g: (typeof groups)[number]) => g.subs.reduce((n, s) => n 
   .train-home .th-title { margin: 0 0 0.75rem; font-size: clamp(1.5rem, 5vw, 2.25rem); line-height: 1.2; }
   .train-home h2 { font-size: 1.25rem; margin: 1.75rem 0 0.6rem; }
   .train-home .th-muted { color: var(--cocoa-soft); margin: 0; }
+  .train-home .th-fix ol { margin: 0.5rem 0 0; padding-left: 1.4rem; }
+  .train-home .th-fix li { padding: 0.25rem 0; }
+  .train-home .th-fix li a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 
   .train-home .th-power { display: grid; gap: 0.35rem; max-width: 32rem; }
   .train-home .th-power-label { font-family: var(--font-display); font-weight: 600; }

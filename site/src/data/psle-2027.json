@@ -1,0 +1,29 @@
+{
+  "_note": "PSLE 2027 calendar and revision phases (docs/revision-plan-2027.md). Owner-editable. Terms and holidays: MOE, confirmed. Exam days: expected (SEAB had not published 2027 on 1 Dec 2026); the countdown uses the parent's PSLE date setting.",
+  "periods": [
+    { "name": "Term 1", "start": "2027-01-04", "end": "2027-03-12" },
+    { "name": "March holidays", "start": "2027-03-13", "end": "2027-03-21" },
+    { "name": "Term 2", "start": "2027-03-22", "end": "2027-05-28" },
+    { "name": "June holidays", "start": "2027-05-29", "end": "2027-06-27" },
+    { "name": "Term 3", "start": "2027-06-28", "end": "2027-09-03" },
+    { "name": "September holidays", "start": "2027-09-04", "end": "2027-09-12" },
+    { "name": "Term 4", "start": "2027-09-13", "end": "2027-11-19" }
+  ],
+  "exams": [
+    { "name": "Orals", "start": "2027-08-11", "end": "2027-08-12", "expected": true },
+    { "name": "Listening", "start": "2027-09-14", "end": "2027-09-14", "expected": true },
+    { "name": "Written papers", "start": "2027-09-23", "end": "2027-09-29", "expected": true }
+  ],
+  "phases": [
+    { "id": "prep", "name": "Before P6", "start": "2026-11-20", "end": "2027-01-03",
+      "focus": "Close any P5 gaps (fractions, percentage) and keep Daily Review going. Term 1 starts on 4 January." },
+    { "id": "gaps", "name": "Close the gaps", "start": "2027-01-04", "end": "2027-05-28",
+      "focus": "Revise each topic within a week of school teaching it, and fix your top 3 weak areas in every subject." },
+    { "id": "papers", "name": "Full papers", "start": "2027-05-29", "end": "2027-07-31",
+      "focus": "One timed paper per subject each week, corrected the next day. Keep two rest days a week." },
+    { "id": "prelims", "name": "Prelims and orals", "start": "2027-08-01", "end": "2027-09-12",
+      "focus": "Sort your prelim mistakes into didn't know, slipped and ran out of time, and fix three per subject. Practise orals at school: this site does not cover oral, listening or composition." },
+    { "id": "final", "name": "Light review", "start": "2027-09-13", "end": "2027-09-30",
+      "focus": "Only your fix list and Daily Review, no new topics in the last week, and 9 or more hours of sleep." }
+  ]
+}

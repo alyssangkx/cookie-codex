@@ -6,6 +6,7 @@
 // `scenes`) has it painted out.
 import { existsSync } from 'node:fs';
 import Base from '../layouts/Base.astro';
+import PlanBanner from '../components/PlanBanner.astro';
 import spots from '../data/home-hotspots.json';
 import { cookies } from '../lib/data';
 import { SCHOOLS } from '../lib/train';
@@ -134,6 +135,7 @@ const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
       </div>
     ))}
   </section>
+  <PlanBanner />
   <script type="application/json" id="home-data" set:html={data} />
 </Base>
 

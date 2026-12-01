@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DAILY_QUIZ_CAP, quizCapOf, DEFAULT_CAP_MIN, quizzesToday, quizCapReached, capReached, dayBlock, triesUsedUp, isUnlimited, resetUnlimitedCache, beginQuiz, tierOpen, setProgression, fresh, answer, finishQuiz, dayKey, liveStreak, power, openAttempt, attemptsToday, attemptsLeft, triesPerDay, migrate, syncTiers, SCHEMA, liveMastered, tierHash, syncParked, isDue, load, importCode, exportCode, reviewDueCount, milestoneAt, syncMilestones, poolProgress, milestoneReached, PICK_MAX } from './store.ts';
+import { DAILY_QUIZ_CAP, quizCapOf, DEFAULT_CAP_MIN, quizzesToday, quizCapReached, capReached, dayBlock, triesUsedUp, isUnlimited, resetUnlimitedCache, beginQuiz, tierOpen, setProgression, fresh, answer, finishQuiz, dayKey, liveStreak, power, openAttempt, attemptsToday, attemptsLeft, triesPerDay, migrate, syncTiers, SCHEMA, liveMastered, tierHash, syncParked, isDue, load, importCode, exportCode, reviewDueCount, milestoneAt, syncMilestones, poolProgress, milestoneReached, PICK_MAX, restDay, pastCutoff, blockMessage } from './store.ts';
+import { cleanSave } from './cleansave.ts';
 
 const DAY = 86_400_000;
 const t0 = new Date(2026, 10, 16, 10).getTime(); // Mon 16 Nov 2026, 10:00 local
@@ -739,4 +740,42 @@ test('a held passage question finishes a tier for clearing but is never counted 
   assert.deepEqual(r.map((o) => o.tier), ['b'], 'but the tier clears, so the next one opens');
   answer(s, 'q1', false, 2000, true, 'y', false, true);
   assert.equal(s.questions.q1.s, 0, 'a question already right is never turned into a held wrong one');
+});
+
+test('rest days and the evening cut-off (revision plan step 3): off by default, rest keeps Daily Review, cut-off stops all', () => {
+  mockStorage({});
+  const s = fresh();
+  const mon10 = t0, mon2131 = new Date(2026, 10, 16, 21, 31).getTime(), tue10 = t0 + DAY;
+  assert.equal(dayBlock(s, 'tier', 0, mon10), null); // nothing set: nothing changes
+  s.settings.restDays = [1]; // Monday
+  assert.equal(restDay(s, mon10), true);
+  assert.equal(restDay(s, tue10), false);
+  assert.equal(dayBlock(s, 'tier', 0, mon10), 'rest');
+  assert.equal(dayBlock(s, 'paper', 0, mon10), 'rest');
+  assert.equal(dayBlock(s, 'review', 0, mon10), null); // Daily Review stays open on a rest day
+  assert.equal(beginQuiz(s, 'tier', { total: 10 }, mon10), 'rest');
+  assert.equal(dayBlock(s, 'tier', 0, tue10), null);
+  s.settings.cutoff = '21:30';
+  assert.equal(pastCutoff(s, mon2131), true);
+  assert.equal(pastCutoff(s, mon10), false);
+  assert.equal(dayBlock(s, 'review', 0, mon2131), 'late'); // past the cut-off nothing starts, not even review
+  assert.match(blockMessage('late', s), /21:30/);
+  assert.match(blockMessage('rest', s), /rest day/);
+  s.settings.cutoff = '9pm'; // malformed: ignored
+  assert.equal(pastCutoff(s, mon2131), false);
+  mockStorage({ 'ccx:profile-unlimited': '1' }); resetUnlimitedCache(); // the test account skips both
+  s.settings.cutoff = '21:30';
+  assert.equal(dayBlock(s, 'tier', 0, mon2131), null);
+  mockStorage({}); resetUnlimitedCache();
+});
+
+test('cleanSave keeps valid rest days and cut-off and drops bad ones', () => {
+  const s = fresh();
+  const raw = { ...s, settings: { ...s.settings, restDays: [0, 6, 6, 9, -1, 2.5, 'x'], cutoff: '20:45' } };
+  const c = cleanSave(JSON.parse(JSON.stringify(raw)));
+  assert.deepEqual(c.settings.restDays, [0, 6]);
+  assert.equal(c.settings.cutoff, '20:45');
+  const bad = cleanSave(JSON.parse(JSON.stringify({ ...s, settings: { ...s.settings, restDays: 'mon', cutoff: '25:00' } })));
+  assert.equal(bad.settings.restDays, undefined);
+  assert.equal(bad.settings.cutoff, undefined);
 });

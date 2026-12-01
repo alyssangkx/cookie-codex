@@ -51,6 +51,9 @@ export interface SaveV1 {
     dailyCapMin: number; dailyGoalQuizzes: number;
     extraTime: boolean; psleDate: string; playerName: string;
     dailyQuizCap?: number; // quizzes per day (parent setting, owner 26 Nov 2026); missing or 0 = no limit. Optional: no schema bump
+    // revision plan step 3 (owner, 1 Dec 2026; docs/revision-plan-2027.md). Both optional, off when missing: no schema bump.
+    restDays?: number[]; // weekdays with no new quizzes (0 = Sunday .. 6 = Saturday); Daily Review stays open
+    cutoff?: string; // "HH:MM": no quizzes at all after this time of day (sleep), until midnight
   };
   progress: Record<string, Partial<Record<Tier, TierState>>>;
   questions: Record<string, QState>;
@@ -335,13 +338,32 @@ export const quizzesToday = (s: SaveV1) =>
 export const quizCapReached = (s: SaveV1, cap = quizCapOf(s)) => cap > 0 && !isUnlimited() && quizzesToday(s) >= cap;
 
 /** Why a quiz of this mode cannot start now, or null. Review is exempt from the quiz cap only. */
-export function dayBlock(s: SaveV1, mode: Attempt['mode'], quizCap = quizCapOf(s)): 'time' | 'quizzes' | null {
+export type DayBlock = 'time' | 'quizzes' | 'rest' | 'late';
+/** A rest day the parent set (weekday of `now`, local time). */
+export const restDay = (s: SaveV1, now = Date.now()) =>
+  Array.isArray(s.settings?.restDays) && s.settings.restDays.includes(new Date(now).getDay());
+/** At or after the parent's evening cut-off ("HH:MM", local time) until midnight. */
+export function pastCutoff(s: SaveV1, now = Date.now()) {
+  const m = /^(\d{2}):(\d{2})$/.exec(s.settings?.cutoff ?? '');
+  if (!m) return false;
+  const d = new Date(now);
+  return d.getHours() * 60 + d.getMinutes() >= Number(m[1]) * 60 + Number(m[2]);
+}
+/**
+ * Why no quiz of this mode can start now, or null. Past the evening cut-off and over the daily time stop everything;
+ * a rest day and the quiz cap stop new quizzes but leave Daily Review open. The unlimited test account skips them all.
+ */
+export function dayBlock(s: SaveV1, mode: Attempt['mode'], quizCap = quizCapOf(s), now = Date.now()): DayBlock | null {
+  if (!isUnlimited() && pastCutoff(s, now)) return 'late';
   if (capReached(s)) return 'time';
+  if (mode !== 'review' && !isUnlimited() && restDay(s, now)) return 'rest';
   if (mode !== 'review' && quizCapReached(s, quizCap)) return 'quizzes';
   return null;
 }
-export const blockMessage = (r: 'time' | 'quizzes', s?: SaveV1) =>
+export const blockMessage = (r: DayBlock, s?: SaveV1) =>
   r === 'time' ? "Done for today! You have reached today's training time. Come back tomorrow."
+    : r === 'late' ? `It is past ${s?.settings.cutoff ?? 'bedtime'}: time to rest. Come back tomorrow.`
+    : r === 'rest' ? 'Today is a rest day. Daily Review is still open if you want it.'
     : `${s ? quizCapOf(s) : 'All your'} quizzes done today. Daily Review is still open.`;
 export const goalMet = (s: SaveV1) => today(s).quizzes >= s.settings.dailyGoalQuizzes;
 
@@ -510,8 +532,8 @@ export function openAttempt(
  */
 export function beginQuiz(
   s: SaveV1, mode: Attempt['mode'], a: { sub?: string; tier?: Tier; total: number }, now = Date.now(),
-): 'time' | 'quizzes' | null {
-  const b = dayBlock(s, mode);
+): DayBlock | null {
+  const b = dayBlock(s, mode, quizCapOf(s), now);
   if (b) return b;
   if (mode === 'tier' || mode === 'paper') openAttempt(s, { mode, ...a }, now);
   return null;

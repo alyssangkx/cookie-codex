@@ -1,6 +1,6 @@
 # A PSLE 2027 revision plan on the site (design, 1 Dec 2026)
 
-Status: **draft for the owner**. Nothing here is built. Source: The Singapore Syllabus, "PSLE Revision Plan 2027"
+Status: steps 1-3 **built 1 Dec 2026** (owner asked; neutral defaults while the questions below are open: the banner shows the calendar and phase, rest days and the cut-off are off until a parent sets them). Steps 4-6 not built. Source: The Singapore Syllabus, "PSLE Revision Plan 2027"
 (published 8 Nov 2026, updated 23 Nov 2026), checked against MOE's 2027 school terms. Builds on
 [game-design.md](game-design.md) (PSLE countdown, parent-set daily cap), [mock-paper-design.md](mock-paper-design.md)
 (ADR 0013) and [learning-loop-design.md](learning-loop-design.md).

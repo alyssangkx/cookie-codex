@@ -87,6 +87,9 @@ const data = {
       <section class="panel" aria-labelledby="h-sum"><h2 id="h-sum">Summary</h2><div id="summary" class="stats"></div></section>
       <section class="panel" aria-labelledby="h-days"><h2 id="h-days">Last 14 days</h2><div id="days" class="scroll"></div></section>
       <section class="panel" aria-labelledby="h-mis"><h2 id="h-mis">Most common mistakes</h2><div id="mistakes"></div></section>
+      <section class="panel" aria-labelledby="h-fix"><h2 id="h-fix">Top 3 to fix</h2>
+        <p class="note">Per subject, the sub-topics with the most wrong answers in tier quizzes over the last 14 days (the revision plan's "top 3 weak areas"). The child sees the same list on each subject page.</p>
+        <div id="fix"></div></section>
       <section class="panel" aria-labelledby="h-wrong"><h2 id="h-wrong">Mistakes</h2>
         <p class="note">Every question answered wrong, past-paper ones included, by subject and sub-topic, with the right answer and the answer picked last time (recorded from 19 Nov 2026).</p>
         <p class="fields" id="wrong-pick" hidden><label for="wrong-who">Show for</label>
@@ -109,6 +112,18 @@ const data = {
           <label for="psle">PSLE date</label>
           <input id="psle" type="date" />
           <p class="note" id="weeks"></p>
+          <fieldset class="rest-days"><legend>Rest days (no new quizzes; Daily Review stays open)</legend>
+            <label class="check"><input type="checkbox" name="rest" value="1" /> Mon</label>
+            <label class="check"><input type="checkbox" name="rest" value="2" /> Tue</label>
+            <label class="check"><input type="checkbox" name="rest" value="3" /> Wed</label>
+            <label class="check"><input type="checkbox" name="rest" value="4" /> Thu</label>
+            <label class="check"><input type="checkbox" name="rest" value="5" /> Fri</label>
+            <label class="check"><input type="checkbox" name="rest" value="6" /> Sat</label>
+            <label class="check"><input type="checkbox" name="rest" value="0" /> Sun</label>
+          </fieldset>
+          <label for="cutoff">No quizzes after (leave empty for none)</label>
+          <input id="cutoff" type="time" step="900" />
+          <p class="note">Rest days and an evening cut-off follow the PSLE revision plan: two rest days a week in the June holidays, and 9 or more hours of sleep.</p>
         </div>
         <p class="saved" id="saved" role="status" aria-live="polite"></p>
       </section>
@@ -138,6 +153,9 @@ const data = {
   .parent-page label { display: block; font-family: var(--font-display); font-weight: 500; margin-top: 0.7rem; }
   .parent-page label.check { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; }
   .parent-page input[type='checkbox'] { width: 24px; height: 24px; accent-color: var(--berry); }
+  .parent-page .rest-days { border: 0; padding: 0; margin: 0.9rem 0 0; display: flex; flex-wrap: wrap; gap: 0 1rem; }
+  .parent-page .rest-days legend { font-family: var(--font-display); font-weight: 500; padding: 0; margin-bottom: 0.2rem; }
+  .parent-page .rest-days label.check { margin-top: 0; }
   .parent-page input:not([type='checkbox']), .parent-page textarea {
     display: block; width: 100%; max-width: 22rem; min-height: 44px; padding: 0.4rem 0.7rem; margin-top: 0.25rem;
     font: inherit; color: var(--cocoa); background: #fff; border: 1.5px solid var(--crust); border-radius: var(--radius-control);
@@ -238,6 +256,7 @@ const data = {
   import { load, save, migrate, SCHEMA, REVISION_MAX, ASSIGN_MAX, assignedPending, finishedOn, backupLocal, liveStreak, today, dayKey, quizzesToday, DAILY_QUIZ_CAP, QUIZ_CAP_MAX, quizCapOf, exportCode, importCode, LEFT_BLANK, inReview } from '../../lib/store';
   import type { SaveV1, Tier } from '../../lib/store';
   import { cleanSave } from '../../lib/cleansave';
+  import { topToFix } from '../../lib/plan';
   import { ppMode, isPpId, ppSubjectOf, cleanExplain, typedShape, underlineMarks, isTextFig, type PpExplain } from '../../lib/pastpaper';
   import { textFigureHtml } from '../../lib/passageset';
     import { grownup as supabase, supabase as player, callFunction, callParentApi, roleOf } from '../../lib/supabase';
@@ -320,6 +339,15 @@ const data = {
       rows += `<tr><td>${esc(key)}</td><td>${d?.quizzes ?? 0}</td><td>${d?.min ?? 0}</td><td>${acc}</td></tr>`;
     }
     $('days').innerHTML = `<table><thead><tr><th>Date</th><th>Quizzes</th><th>Minutes</th><th>Accuracy</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  function renderFix() {
+    const now = Date.now();
+    const parts = P.schools.map((sc) => {
+      const top = topToFix(s, new Set(P.subs.filter((x) => x.school === sc.id).map((x) => x.id)), now);
+      return top.length ? `<h3>${esc(sc.name)}</h3><ol class="list">${top.map((f) => `<li><b>${esc(subName.get(f.sub) ?? f.sub)}</b><span class="meta">${f.wrong} wrong · ${f.acc}% right</span></li>`).join('')}</ol>` : '';
+    }).filter(Boolean);
+    $('fix').innerHTML = parts.length ? parts.join('') : '<p class="note">Nothing to fix from the last 14 days.</p>';
   }
 
   function renderMistakes() {
@@ -732,6 +760,7 @@ const data = {
   }
   function initSettings() {
             const cap = $<HTMLInputElement>('cap'), goal = $<HTMLInputElement>('goal'), extra = $<HTMLInputElement>('extra'), psle = $<HTMLInputElement>('psle'), qcap = $<HTMLInputElement>('qcap');
+    const rest = [...document.querySelectorAll<HTMLInputElement>('input[name="rest"]')], cutoff = $<HTMLInputElement>('cutoff');
     const showCap = () => {
       $('cap-out').textContent = `${cap.value} minutes`;
       const q = Number(qcap.value) || 0;
@@ -753,7 +782,15 @@ const data = {
       x.settings.dailyQuizCap = !(Number(qcap.value) > 0) ? 0 : clamp(qcap.value, 1, QUIZ_CAP_MAX, 1, quizCapOf(x) || DAILY_QUIZ_CAP);
       x.settings.extraTime = extra.checked;
       if (psle.value) x.settings.psleDate = psle.value;
+      const days = rest.filter((r) => r.checked).map((r) => Number(r.value)).sort();
+      if (days.length) x.settings.restDays = days; else delete x.settings.restDays;
+      if (/^([01]\d|2[0-3]):[0-5]\d$/.test(cutoff.value)) x.settings.cutoff = cutoff.value; else delete x.settings.cutoff;
     };
+    const fillRest = () => {
+      for (const r of rest) r.checked = (s.settings.restDays ?? []).includes(Number(r.value));
+      cutoff.value = s.settings.cutoff ?? '';
+    };
+    fillRest();
     const commit = async () => {
       if (isParentView || child) { // the picked child's synced save (their device picks it up on its next page load)
         if (!child?.writable) { flashSaved(child ? "This child's settings can only be changed by their parent." : "Couldn't save. Reload the page."); return; }
@@ -762,8 +799,8 @@ const data = {
       } else { s = load(); apply(s); save(s); s = cleanSave(s); }
       weeksText(); renderSummary(); flashSaved();
     };
-    fillSettings = () => { qcap.value = qcapText(); cap.value = String(s.settings.dailyCapMin); goal.value = String(s.settings.dailyGoalQuizzes); extra.checked = s.settings.extraTime; psle.value = s.settings.psleDate; showCap(); weeksText(); };
-    for (const el of [cap, goal, qcap, extra, psle]) el.addEventListener('change', async () => { await commit(); fillSettings(); });
+    fillSettings = () => { qcap.value = qcapText(); cap.value = String(s.settings.dailyCapMin); goal.value = String(s.settings.dailyGoalQuizzes); extra.checked = s.settings.extraTime; psle.value = s.settings.psleDate; fillRest(); showCap(); weeksText(); };
+    for (const el of [cap, goal, qcap, extra, psle, cutoff, ...rest]) el.addEventListener('change', async () => { await commit(); fillSettings(); });
   }
 
   // backup
@@ -947,7 +984,7 @@ const data = {
   let child: { id: string; rev: number | null; raw: SaveV1; writable: boolean } | null = null;
   let pick = 0, isParentView = false, pickerReady = false;
   let fillSettings = () => {};
-  const renderAll = () => { snapUi(); wrongSeq++; viewSeq++; renderSummary(); renderCrumbs(); renderTopics(); renderDays(); renderMistakes(); renderWrong(); renderRetest(); fillSettings(); };
+  const renderAll = () => { snapUi(); wrongSeq++; viewSeq++; renderSummary(); renderCrumbs(); renderTopics(); renderDays(); renderMistakes(); renderFix(); renderWrong(); renderRetest(); fillSettings(); };
   const asSave = (d: unknown) => (d ? (migrate(d) as SaveV1) : (cleanSave(null) as SaveV1));
   async function showChild(id: string, writable = isParentView) {
     const my = ++pick;
@@ -1070,7 +1107,7 @@ const data = {
     }
     // the admin sees this device's save: its past-paper questions are the device player's (the player session)
     try { viewId = (await player.auth.getSession()).data.session?.user.id ?? null; } catch { viewId = null; }
-    renderSummary(); renderCrumbs(); renderTopics(); renderDays(); renderMistakes(); renderWrong(); renderRetest();
+    renderSummary(); renderCrumbs(); renderTopics(); renderDays(); renderMistakes(); renderFix(); renderWrong(); renderRetest();
     void initAdminKids(viewId);
   }
 
