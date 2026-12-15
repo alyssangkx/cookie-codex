@@ -212,9 +212,13 @@ def main(playable=None, out_path=None):
                 earned.append(slug)
                 slots[key] = {"slug": slug, "dup": False}
 
+    rarity_of_all = {c["slug"]: c["rarity"] for c in cookies}
     for school, gone in RETIRED.items():
         ids = {r["id"] for r in gone}
-        freed = [v["slug"] for k, v in slots.items() if k.split("|")[0] in ids and not v["dup"]]
+        # the rarest freed card goes to the highest tier (REHOME lists Basic, Intermediate, Competent)
+        rank = {"common": 0, "special": 1, "rare": 2, "epic": 3, "super-epic": 4, "legendary": 5}
+        freed = sorted((v["slug"] for k, v in slots.items() if k.split("|")[0] in ids and not v["dup"]),
+                       key=lambda c: rank[rarity_of_all[c]])
         assert len(freed) == len(REHOME[school]), ("retired sections freed", freed)
         for key, slug in zip(REHOME[school], freed):
             assert slots[key]["dup"], ("REHOME slot already gives a new card", key)

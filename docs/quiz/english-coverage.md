@@ -44,11 +44,8 @@
 | Multimodal and visual texts | Show understanding of multimodal (visual) texts at literal, inferenti… | yes | 165 |
 | Critical response | Respond critically to and appreciate implied meaning by applying anal… | yes | 0 **not yet** |
 | Critical response | Evaluate texts at the evaluative level (Paper 2 AO1). | yes | 0 **not yet** |
-| Listening closely | Strengthen perception and recognition of words in context through key… | yes | 0 **not yet** |
-| Listening for understanding | Show understanding of spoken texts at literal, inferential and evalua… | yes | 0 **not yet** |
-| Listening for understanding | Listen critically: analyse semiotic features, judge credibility and r… | yes | 0 **not yet** |
 
-**15 of 27 MCQ-testable outcomes have questions.** Not yet covered: Metalanguage; Applying grammatical knowledge; Language features of text types; Appropriate use; Critical response; Listening closely; Listening for understanding.
+**15 of 24 MCQ-testable outcomes have questions.** Not yet covered: Metalanguage; Applying grammatical knowledge; Language features of text types; Appropriate use; Critical response.
 
 ## 3. Top-school question types (188 P5/P6 papers)
 
