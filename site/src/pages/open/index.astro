@@ -19,10 +19,6 @@ const data = JSON.stringify({ counts, names }).replace(/</g, '\\u003c');
     <article class="oe-q" id="oe-q" hidden>
       <p class="oe-meta" id="oe-meta"></p>
       <p class="oe-stem" id="oe-stem" lang="zh-Hans"></p>
-      <details class="oe-passage" id="oe-passage" open>
-        <summary>Passage pages</summary>
-        <div class="oe-pages" id="oe-pages" tabindex="0" aria-label="Exam pages: scroll to read"></div>
-      </details>
 
       <div id="oe-write">
         <label for="oe-box">Your answer</label>
@@ -44,6 +40,10 @@ const data = JSON.stringify({ counts, names }).replace(/</g, '\\u003c');
         <p class="oe-saved" id="oe-saved" role="status" aria-live="polite"></p>
         <button type="button" class="btn primary" id="oe-next">Next question</button>
       </div>
+      <details class="oe-passage oe-after" id="oe-passage" open>
+        <summary>Passage pages</summary>
+        <div class="oe-pages" id="oe-pages" tabindex="0" aria-label="Exam pages: scroll to read"></div>
+      </details>
     </article>
 
     <div class="oe-done" id="oe-done" hidden>
@@ -184,7 +184,8 @@ const data = JSON.stringify({ counts, names }).replace(/</g, '\\u003c');
   .oe-page .oe-passage summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
   .oe-page .oe-passage summary::before { content: '▸'; margin-right: 0.4rem; }
   .oe-page .oe-passage[open] summary::before { content: '▾'; }
-  /* the question comes first; the pages scroll in their own box so the answer box stays close to the question */
+  /* question, then the answer box (or, after Hand in, the check), then the exam pages scrolling in their own box */
+  .oe-page .oe-after { margin-top: 1rem; }
   .oe-page .oe-pages { max-height: 50vh; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--crust); border-radius: 8px; padding: 0 0.4rem; background: var(--cream); }
   .oe-page .oe-pages img { display: block; width: 100%; height: auto; margin: 0.4rem 0; border: 1px solid var(--crust); border-radius: 6px; background: #fff; }
   .oe-page .oe-text { white-space: pre-line; line-height: 1.8; background: #fff; border: 1px solid var(--crust); border-radius: 6px; padding: 0.6rem 0.8rem; }
