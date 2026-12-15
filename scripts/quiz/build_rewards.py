@@ -213,6 +213,7 @@ def main(playable=None, out_path=None):
                 slots[key] = {"slug": slug, "dup": False}
 
     rarity_of_all = {c["slug"]: c["rarity"] for c in cookies}
+    keys_before, old_place = list(slots), {}  # a moved card keeps its old place in rarityOrder
     for school, gone in RETIRED.items():
         ids = {r["id"] for r in gone}
         # the rarest freed card goes to the highest tier (REHOME lists Basic, Intermediate, Competent)
@@ -222,6 +223,7 @@ def main(playable=None, out_path=None):
         assert len(freed) == len(REHOME[school]), ("retired sections freed", freed)
         for key, slug in zip(REHOME[school], freed):
             assert slots[key]["dup"], ("REHOME slot already gives a new card", key)
+            old_place[slug] = next(k for k, v in slots.items() if v["slug"] == slug and not v["dup"])
             slots[key] = {"slug": slug, "dup": False}
         for k in [k for k in slots if k.split("|")[0] in ids]:
             del slots[k]
@@ -238,9 +240,9 @@ def main(playable=None, out_path=None):
     # in this list; Super Epic and Legendary achievements use it too.
     rarity_of = {c["slug"]: c["rarity"] for c in cookies}
     rarity_order = {}
-    for v in slots.values():
-        if not v["dup"]:
-            rarity_order.setdefault(rarity_of[v["slug"]], []).append(v["slug"])
+    place = {v["slug"]: keys_before.index(old_place.get(v["slug"], k)) for k, v in slots.items() if not v["dup"]}
+    for slug in sorted(place, key=place.get):
+        rarity_order.setdefault(rarity_of[slug], []).append(slug)
     out = {"seed": SEED, "order": order, "slots": slots, "milestones": milestones, "rarityOrder": rarity_order}
     (out_path or DATA / "rewards.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
 

@@ -60,6 +60,7 @@ RULES = {"science": (
     "- Reading a scale or ruler goes to math-measurement-length-mass-and-volume, not decimals.\n"
     "- Always return one sub-topic id from the list; never null.\n"),
     "chinese": (
+    "- Route maps or diagrams with options 图1/图2/图3 come from the listening paper, which is not on the site: give st \"off-site\".\n"
     "- A gap filled by one of four single words is chi-ciyu-choose (词语选用); chi-zixing-form (字形辨认) only for look-alike characters.\n"
     "- chi-juzi-choose (句子选用) completes a clause with a phrase or sentence.\n"
     "- A question such as \"文中…指的是什么\" is reading (chi-yuedu-mcq-text or chi-yuedu-open-text), not chi-ciyu-idiom (成语).\n")}
@@ -88,10 +89,14 @@ def examples(subject):
     return "\n\n".join(out) + "\n\nNow the real question.\n" if out else ""
 
 
+OFF_SITE = "off-site"  # a question from a paper the site does not use (listening): kept with st null, flag "off-site"
+
+
 def check(rec, subs, pats):
     """-> problem text, or None if the record is valid."""
     if not isinstance(rec, dict): return "not a JSON object"
     if not isinstance(rec.get("st"), str): return "st must be one id string"
+    if rec.get("st") == OFF_SITE: return None
     if rec.get("pat") is not None and not isinstance(rec.get("pat"), str): return "pat must be one id string or null"
     if rec.get("st") not in subs: return f"st {rec.get('st')!r} is not a sub-topic id from the list"
     if rec.get("pat") not in pats and rec.get("pat") is not None: return f"pat {rec.get('pat')!r} is not a pattern id from the list (use null)"
@@ -130,6 +135,8 @@ def run(sets, batch, tp, outname="tags72.jsonl"):
                     r = r if isinstance(r, dict) else {}
                     rec = {"id": q["id"], **{k: r.get(k) for k in ("st", "pat", "method", "difficulty", "ans_check", "conf")},
                            "flags": ["invalid"] if bad else []}
+                    if rec["st"] == OFF_SITE:
+                        rec["st"], rec["flags"] = None, ["off-site"]
                     if bad:
                         rec["st"] = rec["st"] if isinstance(rec["st"], str) and rec["st"] in subs else None
                         rec["pat"] = rec["pat"] if isinstance(rec["pat"], str) and rec["pat"] in pats else None
@@ -161,6 +168,7 @@ def selftest():
     assert "sub-topic" in check({"st": "x", "pat": None, "difficulty": 2, "conf": 1}, subs, pats)
     assert "pattern" in check({"st": "s1", "pat": "x", "difficulty": 2, "conf": 1}, subs, pats)
     assert check("text", subs, pats) == "not a JSON object"
+    assert check({"st": OFF_SITE, "pat": None, "difficulty": 2, "conf": 1}, subs, pats) is None  # listening: no section
     assert check({"st": ["s1", "s2"], "pat": None, "difficulty": 2, "conf": 1}, subs, pats) == "st must be one id string"
     q = {"format": "mcq", "marks": 2, "section": "Booklet A", "text": "Which is a mammal?", "options": ["(1) a", "(2) b"], "answer": "2"}
     p = TASK.format(tax=taxonomy("science", outcomes=True)[0], rules=RULES["science"], examples="", question=show(q))
