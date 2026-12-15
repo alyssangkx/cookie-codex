@@ -60,7 +60,6 @@ RULES = {"science": (
     "- Reading a scale or ruler goes to math-measurement-length-mass-and-volume, not decimals.\n"
     "- Always return one sub-topic id from the list; never null.\n"),
     "chinese": (
-    "- Route maps or diagrams with options 图1/图2/图3 are chi-tingli-text (听后选答), not sentence order or character form.\n"
     "- A gap filled by one of four single words is chi-ciyu-choose (词语选用); chi-zixing-form (字形辨认) only for look-alike characters.\n"
     "- chi-juzi-choose (句子选用) completes a clause with a phrase or sentence.\n"
     "- A question such as \"文中…指的是什么\" is reading (chi-yuedu-mcq-text or chi-yuedu-open-text), not chi-ciyu-idiom (成语).\n")}

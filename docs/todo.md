@@ -180,6 +180,8 @@ Chinese. Baseline 21 Nov (scanned cleanly / with key / blind agrees): Science 7,
 
 ## Question banks (content)
 
+- [x] Chinese school in paper order: Paper 2 Booklet A / B sections like English; 听后选答 (listening) and 句子排列 removed (in no past paper), no other card slot moved; English listening exam day and banner line removed (owner, 15 Dec 2026).
+
 - [ ] **Owner, 20 Nov 2026, later: Science uses the real past-paper questions with their original pictures. Do not create code-drawn graphics** (the generated plant graphic was poor). The code-drawn Science fill is stopped after its fix step.
   - Next: the private import of Science past-paper MCQs with compressed crops (`prompt-pp-mcq-import.md`: a Supabase table plus a private Storage bucket with signed URLs; nothing in the public repo).
   - Only blind-checked items go in: 2025–2026 now; 2018–2024 need a blind check on the server first.

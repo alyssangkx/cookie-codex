@@ -765,30 +765,12 @@
     "capstone": true
    },
    {
-    "id": "chi-juzi-order",
-    "name": "句子排列 (sentence ordering)",
-    "topic": "chi-juzi-yunyong",
-    "topicName": "句子的认识和运用 (Sentences and usage)",
-    "home": 6,
-    "i": 6,
-    "capstone": true
-   },
-   {
     "id": "chi-yuedu-open-text",
     "name": "实用文与篇章 (practical text and passage)",
     "topic": "chi-yuedu-open",
     "topicName": "阅读理解二 (Comprehension 2, open-ended)",
     "home": 6,
     "i": 10,
-    "capstone": true
-   },
-   {
-    "id": "chi-tingli-text",
-    "name": "听后选答 (listen then choose)",
-    "topic": "chi-tingli-types",
-    "topicName": "听力材料类型 (Listening text types)",
-    "home": 6,
-    "i": 11,
     "capstone": true
    }
   ]
@@ -1730,15 +1712,7 @@
    "slug": "affogato-cookie",
    "dup": true
   },
-  "chi-juzi-order|b": {
-   "slug": "tarte-tatin-cookie",
-   "dup": true
-  },
   "chi-yuedu-open-text|b": {
-   "slug": "tarte-tatin-cookie",
-   "dup": true
-  },
-  "chi-tingli-text|b": {
    "slug": "schwarzwalder",
    "dup": false
   },
@@ -1778,16 +1752,8 @@
    "slug": "red-osmanthus-cookie",
    "dup": true
   },
-  "chi-juzi-order|i": {
-   "slug": "devil-cookie",
-   "dup": false
-  },
   "chi-yuedu-open-text|i": {
-   "slug": "macaron-cookie",
-   "dup": true
-  },
-  "chi-tingli-text|i": {
-   "slug": "blackberry-cookie",
+   "slug": "devil-cookie",
    "dup": false
   },
   "chi-pinyin-sound|c": {
@@ -1826,17 +1792,9 @@
    "slug": "wind-archer-cookie",
    "dup": true
   },
-  "chi-juzi-order|c": {
-   "slug": "clotted-cream-cookie",
-   "dup": true
-  },
   "chi-yuedu-open-text|c": {
-   "slug": "croissant-cookie",
-   "dup": true
-  },
-  "chi-tingli-text|c": {
-   "slug": "millenial-tree-cookie",
-   "dup": true
+   "slug": "blackberry-cookie",
+   "dup": false
   }
  },
  "milestones": {

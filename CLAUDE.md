@@ -94,6 +94,8 @@ python scripts/build_cookie_data.py  # -> site/src/data/cookies.json, copies ima
 
 ### Chinese banks (`scripts/quiz/chinese/`)
 
+- **Sections in paper order (owner, 15 Dec 2026).** The Chinese school lists its sub-topics as sections under "Paper 2 Booklet A (multiple choice)" (the six 语文应用 types, 短文填空, 阅读理解一) and "Paper 2 Booklet B" (完成对话, 阅读理解二), from `CHI_BOOKLET` in `train.ts` (`listGroup`, `unitName`), like English. Paper 1 (composition), listening and oral are not on the site: no school paper tests listening, so 听后选答 and 句子排列 (in none of the 265 papers) left the syllabus JSON. `build_rewards.py` keeps them in the draw as `RETIRED` entries so no other slot moves, and gives their 3 new cards to the 阅读理解二 slots (`REHOME`).
+
 - **完成对话 (8-option dialogue sets).** Sub-topic `chi-dialogue-mcq` has 8 options (A-H), not 4: a set is one dialogue with 4 blanks, one item per blank (keys `duihua-NN-K`), all sharing the same stem text and the same 8 phrases (4 used once each, 4 distractors). `build.py` shuffles the 8 with one seed per set, emits `group`/`seq`, and ships a set only if all 4 blanks pass review. `check_chinese.py` checks the shared stem/options, 4 different answers, explain length 8. The quiz page shows `chi-dialogue-mcq` questions in a 2-column grid, and greys out a phrase already answered correctly for an earlier blank in the same quiz (a hint only). WA/SA papers skip 8-option items.
 
 ### English banks (`scripts/quiz/english/`)

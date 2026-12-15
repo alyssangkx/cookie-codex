@@ -106,15 +106,15 @@ export const subsOf = (school: School) => subs.filter((s) => s.school === school
 
 // The PSLE paper booklet of each English and Chinese sub-topic (their syllabus topics are single paper sections).
 // English: the syllabus strands are the Paper 2 booklets. Chinese: the strands are skill strands, so the booklet comes from
-// this table of syllabus topics (Paper 2 Booklet A: 语文应用, 短文填空, 阅读理解一; Booklet B: 完成对话, 阅读理解二;
-// Paper 3: 听力). A Chinese topic missing here fails the build. Used by listGroup (English school page) and the
-// competency groups (crumbs.ts competencyGroups).
+// this table of syllabus topics (Paper 2 Booklet A: 语文应用, 短文填空, 阅读理解一; Booklet B: 完成对话, 阅读理解二). Only
+// Paper 2 is on the site: Paper 1 is composition, and listening and oral are not in the school papers (owner, 15 Dec
+// 2026). A Chinese topic missing here fails the build. Used by listGroup (the school pages) and the competency groups
+// (crumbs.ts competencyGroups).
 const CHI_BOOKLET: Record<string, { topic: string; topicName: string }> = (() => {
-  const a = { topic: 'chi-p2a', topicName: 'Paper 2 Booklet A (语文应用, 短文填空, 阅读理解一)' };
-  const b = { topic: 'chi-p2b', topicName: 'Paper 2 Booklet B (完成对话, 阅读理解二)' };
-  const l = { topic: 'chi-p3', topicName: 'Paper 3 (听力 listening)' };
+  const a = { topic: 'chi-p2a', topicName: 'Paper 2 Booklet A (multiple choice)' };
+  const b = { topic: 'chi-p2b', topicName: 'Paper 2 Booklet B' };
   return { 'chi-pinyin': a, 'chi-zixing': a, 'chi-ciyu': a, 'chi-juzi-yunyong': a, 'chi-cloze': a, 'chi-yuedu-mcq': a,
-    'chi-dialogue': b, 'chi-yuedu-open': b, 'chi-tingli-types': l };
+    'chi-dialogue': b, 'chi-yuedu-open': b };
 })();
 const booklet = new Map([
   ...englishSyllabus.strands.flatMap((st) =>
@@ -124,8 +124,8 @@ const booklet = new Map([
     return t.subtopics.map((sb) => [sb.id, CHI_BOOKLET[t.id]] as const);
   })),
 ]);
-/** The group a sub-topic is listed under on its school page: the English booklet, else its own topic. */
-export const listGroup = (s: Sub) => (s.school === 'english' ? booklet.get(s.id) : undefined) ?? { topic: s.topic, topicName: s.topicName };
+/** The group a sub-topic is listed under on its school page: the English or Chinese paper booklet, else its own topic. */
+export const listGroup = (s: Sub) => booklet.get(s.id) ?? { topic: s.topic, topicName: s.topicName };
 export { unitName }; // lives in suggest.ts so client scripts can use it without the banks
 /** Sub-topics whose questions are blanks in one passage (`cloze: true` in the syllabus JSON): the quiz page fills
  *  the blanks in as they are answered. */

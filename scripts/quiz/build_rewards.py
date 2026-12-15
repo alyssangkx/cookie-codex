@@ -22,6 +22,14 @@ SEED = "ccx-rewards-2027"
 # draws now use their own RNG, and the main RNG still makes the 12 draws (these list lengths) the old English layout
 # made, so every school drawn after English (Chinese) keeps exactly the rewards it had.
 LEGACY_ENGLISH_DRAWS = [7, 7, 7, 7, 7, 7, 8, 7, 7, 7, 7, 7]
+# Sections removed from the syllabus (owner, 15 Dec 2026: no past paper tests them). They still take their old place in
+# the draw, so every other slot keeps its card; their slots are dropped and their new cards move to REHOME, in order
+# (slots no tier can have cleared yet: 阅读理解二 is open answers, which never clear a tier).
+RETIRED = {"chinese": [
+    {"id": "chi-juzi-order", "topic": "chi-juzi-yunyong", "after": "chi-juzi-guanlian", "home": 6},  # 句子排列
+    {"id": "chi-tingli-text", "topic": "chi-tingli-types", "after": "chi-yuedu-open-text", "home": 6},  # 听后选答
+]}
+REHOME = {"chinese": ["chi-yuedu-open-text|b", "chi-yuedu-open-text|i", "chi-yuedu-open-text|c"]}
 
 
 def playable_subs():
@@ -53,6 +61,11 @@ def ordered_subtopics(school):
                 subs.append({"id": st["id"], "name": st["name"], "topic": topic["id"],
                              "topicName": topic["name"], "home": home, "i": i})
                 i += 1
+    for r in RETIRED.get(school, []):  # back in its old place, for the draw only (dropped in main)
+        at = next(k for k, s in enumerate(subs) if s["id"] == r["after"]) + 1
+        subs.insert(at, {"id": r["id"], "name": "", "topic": r["topic"], "topicName": "", "home": r["home"], "retired": True})
+    for k, s in enumerate(subs):
+        s["i"] = k
     # sub-topics that have questions come first, so early rewards (the 7 commons) are earnable now
     subs.sort(key=lambda s: (s["id"] not in PLAYABLE, s["home"], s["i"]))
     last_of_topic = {s["topic"]: s["id"] for s in subs}  # later sub-topics overwrite earlier ones
@@ -198,6 +211,17 @@ def main(playable=None, out_path=None):
                 pos["low"] += 1
                 earned.append(slug)
                 slots[key] = {"slug": slug, "dup": False}
+
+    for school, gone in RETIRED.items():
+        ids = {r["id"] for r in gone}
+        freed = [v["slug"] for k, v in slots.items() if k.split("|")[0] in ids and not v["dup"]]
+        assert len(freed) == len(REHOME[school]), ("retired sections freed", freed)
+        for key, slug in zip(REHOME[school], freed):
+            assert slots[key]["dup"], ("REHOME slot already gives a new card", key)
+            slots[key] = {"slug": slug, "dup": False}
+        for k in [k for k in slots if k.split("|")[0] in ids]:
+            del slots[k]
+        order[school] = [s for s in order[school] if s["id"] not in ids]
 
     pins = json.loads(FROZEN.read_text())
     caps_of = {f"{s['id']}|{t}": s["capstone"] for s in order["english"] for t in "bic"}

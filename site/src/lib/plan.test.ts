@@ -49,7 +49,7 @@ test('the banner names the term, the phase and counts to the first written paper
   assert.match(banner(plan, at(2027, 9, 25))!.title, /written papers are on this week/); // not "5 days to" during the papers
   assert.doesNotMatch(banner(plan, at(2027, 9, 30))!.title, /written papers/); // after the last paper: no countdown
   assert.match(banner(plan, at(2026, 12, 15))!.title, /^Before P6 · \d+ weeks to the written papers$/); // no term in December, the name once
-  assert.match(banner(plan, at(2027, 8, 20))!.focus, /does not cover oral/); // honest about orals
+  assert.match(banner(plan, at(2027, 8, 20))!.focus, /orals and composition at school/); // the site's papers are Paper 2 only
   assert.equal(banner(plan, at(2027, 11, 1)), null);
   assert.equal(timeLeft(17), '2 weeks'); assert.equal(timeLeft(13), '13 days'); assert.equal(timeLeft(1), '1 day');
 });
