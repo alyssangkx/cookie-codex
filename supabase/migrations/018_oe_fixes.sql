@@ -1,4 +1,6 @@
--- Cookie Codex, migration 018: review fixes for the open answers of 017 (code review, 15 Dec 2026). NOT APPLIED.
+-- Cookie Codex, migration 018: review fixes for the open answers of 017 (code review, 15 Dec 2026). APPLIED to the live
+-- project 15 Dec 2026 on the owner's word (verified: question counts unchanged, new oe_session and oe_for_parent, the
+-- lines-per-point rule, grants kept, anon still refused).
 -- Apply with:  supabase db query --remote --yes -f supabase/migrations/018_oe_fixes.sql   (never `db push`).
 -- Test: scripts/accounts/sqltest.sh applies it right after 017 and runs test_oe.sql.
 --
