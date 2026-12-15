@@ -1,6 +1,6 @@
 # Open-ended answers are typed, kept 90 days, and marked overnight on the home server
 
-Status: **proposed** (design only; owner to accept) · Date: 2026-11-25 · Source: owner's accepted defaults, P5 scope report, section 5 · Builds on ADR 0008 (stands unchanged), ADR 0004 and ADR 0012
+Status: **accepted** (owner, 15 Dec 2026; the design's open questions keep their proposed defaults until the owner changes them: 3 questions a session, 12 answers a day per child and 40 per family, a parent may mark by hand after 7 days, 90 days for both languages, a second run only on low confidence) · Date: 2026-11-25 · Source: owner's accepted defaults, P5 scope report, section 5 · Builds on ADR 0008 (stands unchanged), ADR 0004 and ADR 0012
 
 **Context.** English Comprehension OE and Chinese 阅读理解二 need written answers marked against a school key and a point
 rubric. String matching (migration 015) cannot do it. The only strong marker is a language model, and ADR 0008 forbids

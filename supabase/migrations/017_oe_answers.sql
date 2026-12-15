@@ -1,5 +1,5 @@
 -- Cookie Codex, migration 017: open-ended answers (English Comprehension OE, Chinese 阅读理解二), build step 1 of
--- docs/open-ended-design.md (ADR 0014, proposed). APPLIED to the live project 15 Dec 2026 (owner asked; verified: question
+-- docs/open-ended-design.md (ADR 0014, accepted 15 Dec 2026). APPLIED to the live project 15 Dec 2026 (owner asked; verified: question
 -- counts unchanged, oe_* functions present, marking off, no client grants on the tables, the quiz readers skip open rows).
 -- No child may type an answer before the privacy notice and consent version change (design step 7) are live.
 -- Apply with:  supabase db query --remote --yes -f supabase/migrations/017_oe_answers.sql   (never `db push`).
