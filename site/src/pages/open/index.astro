@@ -1,0 +1,202 @@
+---
+// Open-ended answers in self-check mode (docs/open-ended-design.md, build step 3): /open/?sub=<section>. A session is one
+// passage, up to 3 questions. The child types an answer, hands it in, and only then sees the school's answer and a
+// checklist to tick. Nothing here is a mark. Questions and pictures come from pp-serve (oe_session); the answer goes to
+// oe_submit, the ticks to oe_ticks (migration 017). Shown to the unlimited test account until oe_counts.json says _live.
+import Base from '../../layouts/Base.astro';
+import { subs } from '../../lib/train';
+import counts from '../../data/oe_counts.json';
+const names = Object.fromEntries(subs.filter((x) => typeof (counts as Record<string, unknown>)[x.id] === 'number').map((x) => [x.id, { name: x.name, school: x.school, slug: x.slug }]));
+const data = JSON.stringify({ counts, names }).replace(/</g, '\\u003c');
+---
+<Base title="Write your answers · Cookie Codex" description="Open-ended comprehension practice: write an answer, then check it against the school's answer.">
+  <section class="wrap oe-page">
+    <p class="oe-crumbs"><a id="oe-back" href="/train/">Back</a></p>
+    <h1 id="oe-title">Write your answers</h1>
+    <p class="oe-lede" id="oe-lede">Read the passage, write your answer, then check it against the school's answer.</p>
+    <p class="oe-status" id="oe-status" role="status" aria-live="polite">Loading…</p>
+
+    <article class="oe-q" id="oe-q" hidden>
+      <p class="oe-meta" id="oe-meta"></p>
+      <details class="oe-passage" id="oe-passage" open>
+        <summary>Passage pages</summary>
+        <div class="oe-pages" id="oe-pages"></div>
+      </details>
+      <p class="oe-stem" id="oe-stem" lang="zh-Hans"></p>
+
+      <div id="oe-write">
+        <label for="oe-box">Your answer</label>
+        <textarea id="oe-box" lang="zh-Hans" inputmode="text" rows="4" spellcheck="false" autocomplete="off"></textarea>
+        <p class="oe-count" id="oe-count" aria-live="polite"></p>
+        <div class="oe-row">
+          <button type="button" class="btn primary" id="oe-hand" disabled>Hand in</button>
+          <button type="button" class="btn" id="oe-skip">Skip this one</button>
+        </div>
+      </div>
+
+      <div id="oe-check" hidden>
+        <h2>Your answer</h2>
+        <p class="oe-mine" id="oe-mine" lang="zh-Hans"></p>
+        <h2>The school's answer</h2>
+        <p class="oe-key" id="oe-key" lang="zh-Hans"></p>
+        <fieldset class="oe-list"><legend>Tick what your answer already says</legend><div id="oe-ticks"></div></fieldset>
+        <p class="oe-note">Ticks help you learn: they are not a mark. If your answer missed a point, read that part of the passage again.</p>
+        <p class="oe-saved" id="oe-saved" role="status" aria-live="polite"></p>
+        <button type="button" class="btn primary" id="oe-next">Next question</button>
+      </div>
+    </article>
+
+    <div class="oe-done" id="oe-done" hidden>
+      <p id="oe-done-text"></p>
+      <p><a class="btn primary" id="oe-again" href="#">Another passage</a> <a class="btn" href="/train/">Back to training</a></p>
+    </div>
+  </section>
+  <script type="application/json" id="oe-data" set:html={data} />
+</Base>
+
+<script>
+  import { load, save, dayBlock, blockMessage, isUnlimited, kv, addStudyTime } from '../../lib/store';
+  import { supabase, currentSession, callFunction, SUPABASE_URL } from '../../lib/supabase';
+  import { openVisible, canHandIn, charCount, toItem, draftFor, draftJson, ticksFrom, toFeedback, OE_MAX_ZH, OE_SESSION, DRAFT_KEY, type OeItem } from '../../lib/open';
+
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const D = JSON.parse($('oe-data').textContent!) as { counts: Record<string, unknown>; names: Record<string, { name: string; school: string; slug: string }> };
+  const sub = new URLSearchParams(location.search).get('sub') ?? '';
+  const status = (t: string) => { $('oe-status').textContent = t; $('oe-status').hidden = !t; };
+  const info = D.names[sub];
+  if (info) {
+    $('oe-title').textContent = info.name;
+    $<HTMLAnchorElement>('oe-back').href = `/train/${info.school}/${info.slug}/`;
+    $<HTMLAnchorElement>('oe-again').href = `/open/?sub=${encodeURIComponent(sub)}`;
+  }
+
+  let items: OeItem[] = [], at = 0, owner = '', started = Date.now(), composing = false, handedIn = 0;
+
+  async function begin() {
+    if (!info || !openVisible(D.counts, sub, isUnlimited())) return status('This section is not open yet.');
+    const block = dayBlock(load(), 'tier');
+    if (block) return status(blockMessage(block, load()));
+    const sess = await currentSession().catch(() => null);
+    if (!sess) return status('Please sign in again.');
+    owner = sess.user.id;
+    const r = await callFunction('pp-serve', { open: sub, n: OE_SESSION }, sess.access_token).catch(() => null);
+    if (!r || r.status === 429) return status(r ? 'That is enough for now. Come back later.' : "Couldn't load the questions. Check the connection and try again.");
+    if (r.status !== 200 || !Array.isArray(r.body?.items)) return status("Couldn't load the questions. Try again later.");
+    items = (r.body.items as unknown[]).map((x) => toItem(x, SUPABASE_URL)).filter((x): x is OeItem => !!x);
+    if (!items.length) return status('No questions to answer right now.');
+    if (r.body.all_answered) $('oe-lede').textContent = "You have answered every passage once. Here is one to try again.";
+    status('');
+    show();
+  }
+
+  function show() {
+    const q = items[at];
+    $('oe-q').hidden = false; $('oe-check').hidden = true; $('oe-write').hidden = false;
+    $('oe-meta').textContent = `Question ${at + 1} of ${items.length} · ${q.marks} mark${q.marks === 1 ? '' : 's'}${q.answered ? ' · answered before' : ''}`;
+    $('oe-stem').textContent = q.stem;
+    const pages = $('oe-pages'); pages.replaceChildren();
+    q.pictures.forEach((u, i) => { const img = document.createElement('img'); img.src = u; img.alt = `Exam page ${i + 1} of the passage and questions`; img.loading = 'lazy'; pages.append(img); });
+    $<HTMLDetailsElement>('oe-passage').open = at === 0; // open for the first question of the passage, folded after
+    const box = $<HTMLTextAreaElement>('oe-box');
+    box.value = draftFor(kv.get(DRAFT_KEY), owner, q.id, Date.now());
+    started = Date.now();
+    refresh();
+  }
+
+  function refresh() {
+    const box = $<HTMLTextAreaElement>('oe-box');
+    const n = charCount(box.value);
+    $('oe-count').textContent = n > OE_MAX_ZH - 50 ? `${n} of ${OE_MAX_ZH} characters` : '';
+    $<HTMLButtonElement>('oe-hand').disabled = !canHandIn(box.value, composing);
+  }
+
+  const box = $<HTMLTextAreaElement>('oe-box');
+  box.addEventListener('compositionstart', () => { composing = true; refresh(); });
+  box.addEventListener('compositionend', () => { composing = false; refresh(); });
+  box.addEventListener('input', () => { if (items[at]) kv.set(DRAFT_KEY, draftJson(owner, items[at].id, box.value, Date.now())); refresh(); });
+
+  function logTime() {
+    const s = load(); addStudyTime(s, Date.now() - started); save(s);
+  }
+
+  $('oe-hand').addEventListener('click', async () => {
+    const q = items[at], text = box.value;
+    if (!canHandIn(text, composing)) return;
+    const block = dayBlock(load(), 'tier');
+    if (block) return status(blockMessage(block, load()));
+    $<HTMLButtonElement>('oe-hand').disabled = true;
+    const { data, error } = await supabase.rpc('oe_submit', { p_qid: q.id, p_answer: text.trim() });
+    if (error) {
+      $<HTMLButtonElement>('oe-hand').disabled = false;
+      return status(error.code === '53400' ? 'That is all the answers for today. Come back tomorrow.'
+        : error.code === 'P0002' ? 'This question has been taken out. Skip to the next one.' : "Couldn't hand it in. Check the connection and try again.");
+    }
+    const fb = toFeedback(data);
+    if (!fb) return status("Couldn't show the school's answer. Try again later.");
+    status('');
+    logTime(); kv.del(DRAFT_KEY); handedIn++;
+    $('oe-write').hidden = true; $('oe-check').hidden = false;
+    $('oe-mine').textContent = text.trim();
+    $('oe-key').textContent = fb.key;
+    const ticks = $('oe-ticks'); ticks.replaceChildren();
+    const boxes = fb.checklist.map((line, i) => {
+      const label = document.createElement('label'); label.className = 'check';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = `oe-t${i}`;
+      label.append(cb, document.createTextNode(' ' + line)); ticks.append(label);
+      return cb;
+    });
+    const saveTicks = async () => {
+      const { error: e } = await supabase.rpc('oe_ticks', { p_id: fb.id, p_ticks: ticksFrom(boxes.map((b) => b.checked)) });
+      $('oe-saved').textContent = e ? "Couldn't save your ticks." : 'Ticks saved.';
+    };
+    boxes.forEach((b) => b.addEventListener('change', saveTicks));
+    $('oe-next').textContent = at + 1 < items.length ? 'Next question' : 'Finish';
+    $('oe-key').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  $('oe-skip').addEventListener('click', () => { logTime(); next(); }); // a skip records nothing: the question stays new
+  $('oe-next').addEventListener('click', () => next());
+
+  function next() {
+    $('oe-saved').textContent = '';
+    if (++at < items.length) { show(); $('oe-q').scrollIntoView({ behavior: 'smooth' }); return; }
+    $('oe-q').hidden = true; $('oe-done').hidden = false;
+    $('oe-done-text').textContent = handedIn ? `Done! You handed in ${handedIn} answer${handedIn === 1 ? '' : 's'}. Well done for checking them.` : 'Done for this passage.';
+  }
+
+  void begin();
+</script>
+
+<style is:global>
+  .oe-page { padding-block: 1.25rem 2.5rem; max-width: 900px; }
+  .oe-page .oe-crumbs a { display: inline-flex; align-items: center; min-height: 44px; color: var(--cocoa-soft); }
+  .oe-page h1 { margin: 0 0 0.4rem; font-size: clamp(1.5rem, 5vw, 2.1rem); }
+  .oe-page h2 { font-size: 1.1rem; margin: 1rem 0 0.3rem; }
+  .oe-page .oe-lede, .oe-page .oe-meta, .oe-page .oe-note { color: var(--cocoa-soft); margin: 0.3rem 0; }
+  .oe-page .oe-status { font-weight: 600; margin: 0.8rem 0; }
+  .oe-page .oe-q { background: var(--paper); border: 1.5px solid var(--crust); border-radius: var(--radius-card); padding: 1rem; margin-top: 0.8rem; }
+  .oe-page .oe-passage summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+  .oe-page .oe-passage summary::before { content: '▸'; margin-right: 0.4rem; }
+  .oe-page .oe-passage[open] summary::before { content: '▾'; }
+  .oe-page .oe-pages img { display: block; width: 100%; height: auto; margin: 0.4rem 0; border: 1px solid var(--crust); border-radius: 6px; background: #fff; }
+  .oe-page .oe-stem { font-size: 1.15rem; line-height: 1.7; margin: 0.9rem 0; white-space: pre-line; }
+  .oe-page label { display: block; font-weight: 600; margin: 0.4rem 0; }
+  .oe-page textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 1.1rem; line-height: 1.6; padding: 0.6rem; border: 1.5px solid var(--crust); border-radius: 8px; background: #fff; color: inherit; resize: vertical; min-height: 7rem; }
+  .oe-page .oe-count { color: var(--cocoa-soft); font-size: 0.9rem; min-height: 1.2em; margin: 0.2rem 0; }
+  .oe-page .oe-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.4rem; }
+  .oe-page .oe-mine, .oe-page .oe-key { white-space: pre-line; line-height: 1.7; margin: 0; padding: 0.6rem 0.8rem; border-radius: 8px; }
+  .oe-page .oe-mine { background: #fff; border: 1px dashed var(--crust); }
+  .oe-page .oe-key { background: color-mix(in srgb, var(--berry) 8%, #fff); border-left: 4px solid var(--berry); }
+  .oe-page .oe-list { border: 0; padding: 0; margin: 1rem 0 0; }
+  .oe-page .oe-list legend { font-weight: 600; margin-bottom: 0.3rem; }
+  .oe-page label.check { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-weight: 400; }
+  .oe-page input[type='checkbox'] { width: 24px; height: 24px; flex: none; accent-color: var(--berry); }
+  .oe-page .oe-saved { color: var(--cocoa-soft); font-size: 0.9rem; min-height: 1.2em; }
+  .oe-page .oe-done { margin-top: 1rem; }
+  .oe-page .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.1rem; margin-top: 0.6rem;
+    border: 1.5px solid var(--cocoa); border-radius: var(--radius-control); background: var(--paper); color: var(--cocoa);
+    font: 500 1rem var(--font-display); text-decoration: none; cursor: pointer; }
+  .oe-page .btn.primary { background: var(--cocoa); color: var(--cream); }
+  .oe-page .btn.primary:active { background: var(--berry); border-color: var(--berry); }
+  .oe-page .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+</style>

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DAILY_QUIZ_CAP, quizCapOf, DEFAULT_CAP_MIN, quizzesToday, quizCapReached, capReached, dayBlock, triesUsedUp, isUnlimited, resetUnlimitedCache, beginQuiz, tierOpen, setProgression, fresh, answer, finishQuiz, dayKey, liveStreak, power, openAttempt, attemptsToday, attemptsLeft, triesPerDay, migrate, syncTiers, SCHEMA, liveMastered, tierHash, syncParked, isDue, load, importCode, exportCode, reviewDueCount, milestoneAt, syncMilestones, poolProgress, milestoneReached, PICK_MAX, restDay, pastCutoff, blockMessage } from './store.ts';
+import { DAILY_QUIZ_CAP, quizCapOf, DEFAULT_CAP_MIN, quizzesToday, quizCapReached, capReached, dayBlock, triesUsedUp, isUnlimited, resetUnlimitedCache, beginQuiz, tierOpen, setProgression, fresh, answer, finishQuiz, dayKey, liveStreak, power, openAttempt, attemptsToday, attemptsLeft, triesPerDay, migrate, syncTiers, SCHEMA, liveMastered, tierHash, syncParked, isDue, load, importCode, exportCode, reviewDueCount, milestoneAt, syncMilestones, poolProgress, milestoneReached, PICK_MAX, restDay, pastCutoff, blockMessage, addStudyTime } from './store.ts';
 import { cleanSave } from './cleansave.ts';
 
 const DAY = 86_400_000;
@@ -802,4 +802,16 @@ test('an early-morning cut-off is ignored (it would block the whole day)', () =>
   assert.equal(cleanSave(JSON.parse(JSON.stringify(s))).settings.cutoff, undefined);
   s.settings.cutoff = '12:00';
   assert.equal(pastCutoff(s, new Date(2026, 10, 16, 12, 0).getTime()), true);
+});
+
+test('open-answer time counts toward the daily limit but is not a quiz, at most 30 minutes at a time', () => {
+  mockStorage({}); resetUnlimitedCache();
+  const s = fresh();
+  addStudyTime(s, 12 * 60000, t0);
+  const d = s.days[dayKey(t0)];
+  assert.equal(d.min, 12); assert.equal(d.quizzes, 0);
+  addStudyTime(s, 5 * 3600000, t0); // a tab left open: capped
+  assert.equal(s.days[dayKey(t0)].min, 42);
+  addStudyTime(s, -5, t0); addStudyTime(s, NaN, t0);
+  assert.equal(s.days[dayKey(t0)].min, 42);
 });

@@ -24,6 +24,7 @@ const CORS: Record<string, string> = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'content-type': 'application/json' } });
 const ID_RE = /^pp-[0-9a-f]{10}$/;
+const SUB_RE = /^[a-z0-9-]{3,120}$/;
 const SIGN_TTL_S = 7200; // figure links outlive the longest quiz or paper plus its review (600 broke images after 10 min)
 
 async function alert(name: string, reason: string, day: string) {
@@ -52,16 +53,24 @@ Deno.serve(async (req) => {
     const auth = req.headers.get('authorization') ?? '';
     if (!/^Bearer\s+\S+$/i.test(auth)) return json({ error: 'unauthorized' }, 401);
 
-    let body: { ids?: unknown };
+    let body: { ids?: unknown; open?: unknown; n?: unknown };
     try { body = await req.json(); } catch { return json({ error: 'bad_request' }, 400); }
+    // open-ended answers (docs/open-ended-design.md, build step 3): { open: "<section>", n } serves a set of open questions
+    // through oe_session (never the key); the pictures are signed below exactly as for the MCQs
+    const open = typeof body?.open === 'string' ? body.open : null;
+    if (open !== null && (!SUB_RE.test(open) || (body.n !== undefined && !(Number.isInteger(body.n) && (body.n as number) >= 1 && (body.n as number) <= 5)))) {
+      return json({ error: 'bad_request' }, 400);
+    }
     const ids = body?.ids;
-    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 15 || !ids.every((x) => typeof x === 'string' && ID_RE.test(x))) {
+    if (open === null && (!Array.isArray(ids) || ids.length < 1 || ids.length > 15 || !ids.every((x) => typeof x === 'string' && ID_RE.test(x)))) {
       return json({ error: 'bad_request' }, 400);
     }
 
     // as the child: can_read_pp, the limits and the log all key on auth.uid()
     const asUser = createClient(url, anon, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
-    const { data, error } = await asUser.rpc('pp_serve', { p_ids: ids });
+    const { data, error } = open !== null
+      ? await asUser.rpc('oe_session', { p_subtopic: open, p_n: (body.n as number | undefined) ?? 3 })
+      : await asUser.rpc('pp_serve', { p_ids: ids });
     if (error) {
       if (error.code === '42501') return json({ error: 'forbidden' }, 403);
       if (error.code === '53400') return json({ error: 'too_many' }, 429);
@@ -95,7 +104,7 @@ Deno.serve(async (req) => {
       .filter((i) => (i.figures_raw ?? []).every((f) => !(f.text !== undefined && f.path !== undefined)) // both: ambiguous, drop
         && i.figures.every((f) => ('text' in f && !('path' in f)) || typeof (f as { url?: string }).url === 'string'))
       .map(({ figures_raw: _raw, ...i }) => i);
-    return json({ items: out });
+    return json(open !== null ? { items: out, all_answered: data?.all_answered === true } : { items: out });
   } catch (e) {
     console.error('pp-serve:', e instanceof Error ? e.message : e);
     return json({ error: 'server_error' }, 500);

@@ -16,6 +16,9 @@
 --   * public.oe_results(since): the child's own rows, unapplied marks first. public.oe_applied(ids): the device took them.
 --   * public.oe_for_parent(child): a parent's own child's rows (the admin: any child's), for the parent page.
 --   * private.purge_oe(): deletes expired rows (run nightly with the other purge jobs).
+--   * self-check mode (build step 3, 15 Dec 2026): private.oe_settings.marking is false until the home-server marker
+--     exists; answers are then stored 'skipped' (no queue). oe_session(sub, n) serves a set of open questions (never the
+--     key), oe_ticks(id, ticks) saves the child's self-check ticks, oe_progress(sub) counts answered questions.
 --   * question_reports.kind 'mark': "I think my mark is wrong" (design step 6).
 -- Limits (design section 3): 12 answers per child per day, 3 per child per question per 7 days, 40 per family per day,
 -- 400 open rows in the queue, 1,200 characters.
@@ -84,6 +87,12 @@ alter table public.oe_answers enable row level security;
 revoke all on public.oe_answers from public, anon, authenticated;
 grant all on public.oe_answers to service_role;
 
+-- ---------------------------------------------------------------- marking switch (self-check mode until the marker runs)
+create table private.oe_settings (id boolean primary key default true check (id), marking boolean not null default false);
+insert into private.oe_settings default values;
+alter table private.oe_settings enable row level security;
+revoke all on private.oe_settings from public, anon, authenticated;
+
 -- ---------------------------------------------------------------- the child's write path
 create function public.oe_submit(p_qid text, p_answer text, p_ticks jsonb default null)
 returns jsonb
@@ -125,7 +134,7 @@ begin
         and a.submitted_at > now() - interval '7 days') >= 3 then
     raise exception 'too many requests' using errcode = '53400';
   end if;
-  if (select count(*) from public.oe_answers a where a.status in ('queued', 'claimed')) >= 400 then
+  if (select marking from private.oe_settings) and (select count(*) from public.oe_answers a where a.status in ('queued', 'claimed')) >= 400 then
     raise exception 'try again tomorrow' using errcode = '53400';
   end if;
   if not public.rate_hit('oef:' || v_family::text, 40, interval '1 day') then
@@ -133,9 +142,10 @@ begin
   end if;
   select a.id into v_prev from public.oe_answers a where a.child = v_uid and a.qid = p_qid
    order by a.submitted_at desc limit 1;
-  insert into public.oe_answers (child, family, qid, lang, answer, marks_avail, self_ticks, resubmit_of, rubric_ver)
+  insert into public.oe_answers (child, family, qid, lang, answer, marks_avail, self_ticks, resubmit_of, rubric_ver, status)
   values (v_uid, v_family, p_qid, case v_item.subject when 'english' then 'en' else 'zh' end, v_text, v_rub.marks,
-          p_ticks, v_prev, v_rub.version)
+          p_ticks, v_prev, v_rub.version,
+          case when (select marking from private.oe_settings) then 'queued' else 'skipped' end)
   returning id into v_id;
   return jsonb_build_object('id', v_id, 'key', v_rub.key_text, 'checklist', v_rub.child_lines, 'marks', v_rub.marks);
 end $$;
@@ -178,7 +188,8 @@ grant execute on function public.oe_applied(bigint[]) to authenticated;
 -- a parent's own (not deleted) child, or the admin (at aal2, as pp_seen and pp_usage_report) for any child
 create function public.oe_for_parent(p_child uuid)
 returns table (id bigint, qid text, answer text, marks_avail smallint, status text, marks_awarded smallint,
-               confidence text, result jsonb, submitted_at timestamptz, marked_at timestamptz)
+               confidence text, result jsonb, submitted_at timestamptz, marked_at timestamptz,
+               question text, key_text text, child_lines jsonb, self_ticks jsonb)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not ((coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin' and coalesce(auth.jwt() ->> 'aal', '') = 'aal2')
@@ -187,14 +198,94 @@ begin
     raise exception 'not allowed' using errcode = '42501';
   end if;
   return query
-    select a.id, a.qid, a.answer, a.marks_avail, a.status, a.marks_awarded, a.confidence, a.result, a.submitted_at, a.marked_at
+    select a.id, a.qid, a.answer, a.marks_avail, a.status, a.marks_awarded, a.confidence, a.result, a.submitted_at, a.marked_at,
+           i.stem, r.key_text, r.child_lines, a.self_ticks
       from public.oe_answers a
+      left join public.pp_items i on i.id = a.qid
+      left join public.oe_rubrics r on r.qid = a.qid
      where a.child = p_child and a.expires_at > now()
      order by a.submitted_at desc
      limit 500;
 end $$;
 revoke execute on function public.oe_for_parent(uuid) from public, anon;
 grant execute on function public.oe_for_parent(uuid) to authenticated;
+
+-- ---------------------------------------------------------------- self-check mode: serving, ticks, progress
+-- A set of open questions for the child: one passage (grp) at a time, its unanswered questions in paper order, at most
+-- p_n. Never the key or the checklist (oe_submit returns those after the answer). The pp-serve function signs the pictures.
+create function public.oe_session(p_subtopic text, p_n int default 3)
+returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid uuid := auth.uid();
+  v_grp text;
+begin
+  if not private.can_read_pp()
+     or not exists (select 1 from public.profiles p where p.id = v_uid and p.deleted_at is null) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  if p_subtopic is null or p_subtopic !~ '^[a-z0-9-]{3,120}$' or coalesce(p_n, 0) not between 1 and 5 then
+    raise exception 'bad request' using errcode = '22023';
+  end if;
+  if not public.rate_hit('oes:' || v_uid::text, case when private.pp_trusted() then 600 else 60 end, interval '1 hour') then
+    raise exception 'too many requests' using errcode = '53400';
+  end if;
+  -- the passage to work on: the first (in a per-child, per-day order) with a question this child has not answered
+  select i.grp into v_grp
+    from public.pp_items i join public.oe_rubrics r on r.qid = i.id and r.approved
+   where i.active and i.kind = 'open' and i.subtopic = p_subtopic
+     and not exists (select 1 from public.oe_answers a where a.child = v_uid and a.qid = i.id and a.expires_at > now())
+   order by md5(coalesce(i.grp, i.id) || v_uid::text || private.sg_today()::text), i.seq nulls last, i.id
+   limit 1;
+  return jsonb_build_object('items', coalesce((
+    select jsonb_agg(x order by (x->>'seq')::int nulls last, x->>'id') from (
+      select jsonb_build_object('id', i.id, 'stem', i.stem, 'marks', r.marks, 'figures', i.figures, 'grp', i.grp,
+                                'seq', i.seq, 'year', i.year, 'answered', exists (select 1 from public.oe_answers a
+                                  where a.child = v_uid and a.qid = i.id and a.expires_at > now())) as x
+        from public.pp_items i join public.oe_rubrics r on r.qid = i.id and r.approved
+       where i.active and i.kind = 'open' and i.subtopic = p_subtopic
+         and (v_grp is null or i.grp is not distinct from v_grp)
+         and (v_grp is null or not exists (select 1 from public.oe_answers a where a.child = v_uid and a.qid = i.id and a.expires_at > now()))
+       order by i.seq nulls last, i.id
+       limit p_n) q), '[]'::jsonb), 'all_answered', v_grp is null);
+end $$;
+revoke execute on function public.oe_session(text, int) from public, anon;
+grant execute on function public.oe_session(text, int) to authenticated;
+
+-- the child's self-check ticks on their own answer, until a day after submit (never a mark)
+create function public.oe_ticks(p_id bigint, p_ticks jsonb)
+returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.can_read_pp() then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  if p_ticks is null or jsonb_typeof(p_ticks) <> 'array' or jsonb_array_length(p_ticks) > 12
+     or exists (select 1 from jsonb_array_elements(p_ticks) e where jsonb_typeof(e) <> 'string' or (e #>> '{}') !~ '^p[0-9]{1,2}$') then
+    raise exception 'bad request' using errcode = '22023';
+  end if;
+  update public.oe_answers a set self_ticks = p_ticks
+   where a.id = p_id and a.child = auth.uid() and a.submitted_at > now() - interval '1 day';
+end $$;
+revoke execute on function public.oe_ticks(bigint, jsonb) from public, anon;
+grant execute on function public.oe_ticks(bigint, jsonb) to authenticated;
+
+-- how many open questions the section has (approved) and how many this child has answered (last 90 days)
+create function public.oe_progress(p_subtopic text)
+returns table (total int, answered int)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not private.can_read_pp() then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  return query
+    select count(*)::int,
+           count(*) filter (where exists (select 1 from public.oe_answers a where a.child = auth.uid() and a.qid = i.id and a.expires_at > now()))::int
+      from public.pp_items i join public.oe_rubrics r on r.qid = i.id and r.approved
+     where i.active and i.kind = 'open' and i.subtopic = p_subtopic;
+end $$;
+revoke execute on function public.oe_progress(text) from public, anon;
+grant execute on function public.oe_progress(text) to authenticated;
 
 -- ---------------------------------------------------------------- the quiz readers skip open rows
 -- (013 pp_counts, 010 pp_pool, 016 pp_serve and pp_seen, unchanged except for `and i.kind <> 'open'`; grants stay)

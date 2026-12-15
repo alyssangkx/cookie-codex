@@ -556,6 +556,16 @@ export function beginQuiz(
   if (mode === 'tier' || mode === 'paper') openAttempt(s, { mode, ...a }, now);
   return null;
 }
+/**
+ * Time spent on open-ended answers (/open/, build step 3): counts toward the daily time limit like quiz time, but is not
+ * a quiz (no quiz count, no goal, no score). At most 30 minutes at a time, so a tab left open does not eat the day.
+ */
+export function addStudyTime(s: SaveV1, ms: number, now = Date.now()) {
+  if (!(ms > 0)) return;
+  const d = (s.days[dayKey(now)] ??= { quizzes: 0, min: 0, correct: 0, total: 0 });
+  d.ms = (d.ms ?? d.min * 60000) + Math.min(ms, 30 * 60000);
+  d.min = Math.round(d.ms / 60000);
+}
 /** A paper's open record is matched by its own start time (the paper draft's ts), never by mode alone. */
 export function closeOpenPaper(s: SaveV1, ts: number) {
   const i = s.attempts.findIndex((x) => x.open && x.mode === 'paper' && x.ts === ts);

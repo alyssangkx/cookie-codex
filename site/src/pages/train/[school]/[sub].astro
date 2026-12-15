@@ -3,6 +3,7 @@ import Base from '../../../layouts/Base.astro';
 import { SCHOOLS, subs, subSlug, slots, cookieBySlug, MIN_POOL, listGroup, wholeSubs } from '../../../lib/train';
 import { TIER_NAME, MILESTONE_NAME, triesPerDay, milestoneAt } from '../../../lib/store';
 import { rarityLabel, TICK_SVG } from '../../../lib/section';
+import oeCounts from '../../../data/oe_counts.json';
 
 export function getStaticPaths() {
   return subs.map((s) => ({ params: { school: s.school, sub: subSlug(s.id) }, props: { sub: s } }));
@@ -15,6 +16,10 @@ const pool = sub.pool ?? 0;
 const at = milestoneAt(pool);
 const cloze = wholeSubs.includes(sub.id);
 const units = cloze ? 'blanks' : 'questions';
+// open-ended answers (self-check, build step 3): rendered only for a section with uploaded questions, shown on the device
+// when it is open to this player (oe_counts.json _live, or the unlimited test account)
+const oeN = (oeCounts as Record<string, unknown>)[sub.id];
+const hasOe = typeof oeN === 'number' && oeN > 0;
 const tiers = (['b', 'i', 'c'] as const).map((k, n) => {
   const slot = slots[`${sub.id}|${k}`];
   const cookie = cookieBySlug.get(slot.slug)!;
@@ -27,6 +32,13 @@ const tiers = (['b', 'i', 'c'] as const).map((k, n) => {
     data-file={sub.file ?? undefined} data-units={units} data-cloze={cloze ? '1' : undefined} data-at={at.join(',')}>
     <p class="crumbs"><a href="/train/">Schools</a> › <a href={`/train/${school.id}/`}>{school.name}</a> › {listGroup(sub).topicName}</p>
     <h1>{sub.name}</h1>
+    {hasOe && (
+      <aside class="panel oe-entry" id="oe-entry" data-sub={sub.id} hidden>
+        <h2>Write your answers</h2>
+        <p>Read a passage, write your answers in Chinese, then check them against the school's answer. <span id="oe-progress"></span></p>
+        <a class="go" href={`/open/?sub=${encodeURIComponent(sub.id)}`}>Start a passage</a>
+      </aside>
+    )}
 
     {pool > 0 ? (
       <>
@@ -116,6 +128,22 @@ const tiers = (['b', 'i', 'c'] as const).map((k, n) => {
     )}
   </section>
 </Base>
+
+<script>
+  import { isUnlimited } from '../../../lib/store';
+  import { openVisible } from '../../../lib/open';
+  import { supabase } from '../../../lib/supabase';
+  import oeCountsC from '../../../data/oe_counts.json';
+  // the open-answer entry: shown only when the section is open to this player; the count comes from oe_progress
+  const oeEl = document.getElementById('oe-entry');
+  if (oeEl && openVisible(oeCountsC as Record<string, unknown>, oeEl.dataset.sub!, isUnlimited())) {
+    oeEl.hidden = false;
+    void supabase.rpc('oe_progress', { p_subtopic: oeEl.dataset.sub }).then(({ data }) => {
+      const r = Array.isArray(data) ? data[0] : null;
+      if (r && Number.isInteger(r.total)) document.getElementById('oe-progress')!.textContent = `${r.answered} of ${r.total} questions answered.`;
+    });
+  }
+</script>
 
 <script>
   import { load, tierState, triesUsedUp, attemptsLeft, dayBlock, blockMessage, minutesFor, actualReward, liveMastered, poolProgress,

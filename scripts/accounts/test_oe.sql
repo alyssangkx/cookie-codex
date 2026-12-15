@@ -76,8 +76,8 @@ select pg_temp.ok((select count(*) = 4 from public.oe_answers where child = 'e0e
 select pg_temp.ok((select resubmit_of is not null from public.oe_answers where answer = '第三次'), 'a resubmit links to the earlier answer');
 select pg_temp.ok((select lang = 'en' from public.oe_answers where qid = 'pp-e0e0000002')
               and (select bool_and(lang = 'zh') from public.oe_answers where qid = 'pp-e0e0000001'), 'the language follows the subject');
-select pg_temp.ok((select bool_and(status = 'queued' and family = 'e0e0e0e0-0000-0000-0000-0000000000a0') from public.oe_answers),
-                  'new rows are queued under the family');
+select pg_temp.ok((select bool_and(status = 'skipped' and family = 'e0e0e0e0-0000-0000-0000-0000000000a0') from public.oe_answers),
+                  'self-check mode (marking off): new rows are stored skipped under the family, no queue');
 
 -- ---- daily limits
 update private.rate_hits set n = 12, window_start = now() where key = 'oe:e0e0e0e0-0000-0000-0000-0000000000a1';
@@ -93,7 +93,8 @@ select pg_temp.fails($$select public.oe_submit('pp-e0e0000002', 'sibling')$$, 'o
 select pg_temp.ok((select count(*) = 0 from public.oe_results()), 'a sibling sees none of the other child''s rows');
 reset role;
 
--- ---- queue size
+-- ---- queue size (only while marking is on)
+update private.oe_settings set marking = true;
 insert into public.oe_answers (child, family, qid, lang, answer, marks_avail, rubric_ver)
   select 'e0e0e0e0-0000-0000-0000-0000000000b1', 'e0e0e0e0-0000-0000-0000-0000000000b0', 'pp-e0e0000002', 'en', 'filler', 1, 1
     from generate_series(1, 400);
@@ -102,6 +103,7 @@ select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000b1');
 select pg_temp.fails($$select public.oe_submit('pp-e0e0000001', 'full')$$, 'a queue of 400 open rows refuses new answers');
 reset role;
 delete from public.oe_answers where answer = 'filler';
+update private.oe_settings set marking = false;
 
 -- ---- child B1 (another family)
 set role authenticated;
@@ -160,6 +162,46 @@ select pg_temp.ok((select count(*) = 1 from public.pp_pool('chinese', array['chi
 reset role;
 select pg_temp.ok((select not exists (select 1 from public.pp_counts() c where c.subtopic in ('chi-yuedu-open-text', 'eng-comp-oe'))),
                   'pp_counts counts no open question');
+
+-- ---- self-check mode: serving, ticks, progress
+update public.pp_items set grp = 'g-zh', seq = 34 where id = 'pp-e0e0000001';
+insert into public.pp_items (id, src_id, subject, subtopic, level, stem, options, answer, year, blind_src, kind, grp, seq) values
+  ('pp-e0e0000006', 'oe-6', 'chinese', 'chi-yuedu-open-text', 'basic', '第二题', '[]', 0, 2024, 'b', 'open', 'g-zh', 9),
+  ('pp-e0e0000008', 'oe-8', 'chinese', 'chi-yuedu-open-text', 'basic', '第四题', '[]', 0, 2024, 'b', 'open', 'g-zh', 40),
+  ('pp-e0e0000007', 'oe-7', 'chinese', 'chi-yuedu-open-text', 'basic', '第三题', '[]', 0, 2024, 'b', 'open', 'g-zh', 36);
+insert into public.oe_rubrics (qid, key_text, points, child_lines, marks, approved) values
+  ('pp-e0e0000006', 'SECRETKEY two', '[{"id":"p1","marks":2}]', '["x"]', 2, true),
+  ('pp-e0e0000008', 'SECRETKEY four', '[{"id":"p1","marks":2}]', '["x"]', 2, true),
+  ('pp-e0e0000007', 'SECRETKEY three', '[{"id":"p1","marks":2}]', '["x"]', 2, false);
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000b1');
+select pg_temp.ok((select public.oe_session('chi-yuedu-open-text', 3)::text not like '%SECRETKEY%'), 'oe_session never sends the key');
+select pg_temp.ok((select jsonb_array_length(public.oe_session('chi-yuedu-open-text', 5)->'items') = 3), 'one passage''s approved questions (an unapproved one is left out)');
+select pg_temp.ok((select array(select x->>'id' from jsonb_array_elements(public.oe_session('chi-yuedu-open-text', 5)->'items') x)
+                   = array['pp-e0e0000006', 'pp-e0e0000001', 'pp-e0e0000008']), 'in paper order (question 9 before 34 before 40)');
+select pg_temp.ok((select jsonb_array_length(public.oe_session('chi-yuedu-open-text', 2)->'items') = 2), 'at most n questions');
+select pg_temp.ok((select total = 3 and answered = 0 from public.oe_progress('chi-yuedu-open-text')), 'progress counts the approved questions');
+select public.oe_submit('pp-e0e0000001', '答案');
+select pg_temp.ok((select array(select x->>'id' from jsonb_array_elements(public.oe_session('chi-yuedu-open-text', 5)->'items') x)
+                   = array['pp-e0e0000006', 'pp-e0e0000008']), 'an answered question is not served again while others wait');
+select pg_temp.ok((select answered = 1 from public.oe_progress('chi-yuedu-open-text')), 'progress counts answered ones');
+select public.oe_ticks((select id from public.oe_results() where qid = 'pp-e0e0000001' limit 1), '["p1"]');
+select pg_temp.fails($$select public.oe_ticks(1, '["drop table"]')$$, 'ticks must be point ids');
+select pg_temp.fails($$select public.oe_session('chi-yuedu-open-text', 9)$$, 'at most 5 questions a session');
+select pg_temp.fails($$select public.oe_session('bad sub!', 3)$$, 'a malformed section is refused');
+reset role;
+select pg_temp.ok((select self_ticks = '["p1"]' and status = 'skipped' from public.oe_answers
+                    where child = 'e0e0e0e0-0000-0000-0000-0000000000b1' and qid = 'pp-e0e0000001'), 'the child''s ticks are saved on their row');
+select id as b1_row from public.oe_answers where child = 'e0e0e0e0-0000-0000-0000-0000000000b1' and qid = 'pp-e0e0000001' \gset
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000a2');
+select public.oe_ticks(:b1_row, '[]');
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000b0');
+select pg_temp.ok((select bool_or(key_text like 'SECRETKEY%' and self_ticks = '["p1"]') from public.oe_for_parent('e0e0e0e0-0000-0000-0000-0000000000b1')),
+                  'the parent sees the school answer and the child''s ticks');
+select pg_temp.fails($$select public.oe_session('chi-yuedu-open-text', 3)$$, 'a parent gets no session');
+reset role;
+select pg_temp.ok((select self_ticks = '["p1"]' from public.oe_answers where id = :b1_row), 'another child cannot change a row''s ticks');
 
 -- ---- expiry and purge
 update public.oe_answers set expires_at = now() - interval '1 second' where answer = '第二次';

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 
 const src = readFileSync(new URL('../../../supabase/functions/pp-serve/index.ts', import.meta.url), 'utf8');
-const block = src.slice(src.indexOf('    const isText'), src.indexOf('    return json({ items: out });'));
+const block = src.slice(src.indexOf('    const isText'), src.indexOf('    return json(open !== null')); // the reply line (open sessions too, 15 Dec 2026)
 const run = new Function('items', 'signed', stripTypeScriptTypes(block) + '\nreturn out;') as
   (items: unknown[], signed: Map<string, string>) => { id: number; figures: unknown[] }[];
 

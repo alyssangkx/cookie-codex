@@ -335,6 +335,19 @@ Do not mention a model name or the home address in the notice.
 | A section's Chinese passage has OCR errors | The rubric and key are authoritative; the marker is told the passage may contain misread characters. A rubric is `approved` only after a human has read the passage text for that question (build step 2). |
 | Retention job fails | Every read function filters on `expires_at > now()`, so a late purge never exposes old text. |
 
+## Status (15 Dec 2026): step 3 built in self-check mode
+
+Built and tested, not live: migration 017 adds a marking switch (`private.oe_settings.marking`, off: answers are stored
+`skipped`, no queue), `oe_session` (one passage, up to 3 questions, never the key), `oe_ticks`, `oe_progress`, and the
+parent read with the key and ticks. `pp-serve` takes `{open: section}`. `/open/?sub=` is the answer page (passage pages,
+Chinese box that ignores a half-typed pinyin syllable, draft kept, "Hand in" then the school's answer and a checklist
+to tick; time counts toward the daily limit). The section page shows "Write your answers" and the parent page "Open
+answers". `scripts/pastpapers/oe_upload.py` uploads only rubrics a person approved (`oe_rubrics.py sheet` makes the
+private review page). Shown only to the unlimited test account until `site/src/data/oe_counts.json` has `_live: true`.
+
+Before `_live: true` (children): the privacy notice wording, a re-consent step for existing parents (the notice promises
+one; none exists yet) and the CONSENT_VERSION bump in both the site and the parent-api secret. Marking (steps 4-5) later.
+
 ## 9. Build order, with tests
 
 Each step ships on its own and can stop there.

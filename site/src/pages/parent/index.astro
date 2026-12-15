@@ -87,6 +87,9 @@ const data = {
       <section class="panel" aria-labelledby="h-sum"><h2 id="h-sum">Summary</h2><div id="summary" class="stats"></div></section>
       <section class="panel" aria-labelledby="h-days"><h2 id="h-days">Last 14 days</h2><div id="days" class="scroll"></div></section>
       <section class="panel" aria-labelledby="h-mis"><h2 id="h-mis">Most common mistakes</h2><div id="mistakes"></div></section>
+      <section class="panel" id="open-panel" aria-labelledby="h-open" hidden><h2 id="h-open">Open answers</h2>
+        <p class="note">Written answers to open-ended comprehension questions (last 90 days), with the school's answer and the points your child ticked as already in their answer. These are self-checks, not marks.</p>
+        <div id="open-list"></div></section>
       <section class="panel" aria-labelledby="h-fix"><h2 id="h-fix">Top 3 to fix</h2>
         <p class="note">Per subject, the sub-topics with the most wrong answers in tier quizzes over the last 14 days (the revision plan's "top 3 weak areas"). The child sees the same list on each subject page.</p>
         <div id="fix"></div></section>
@@ -348,6 +351,27 @@ const data = {
       return top.length ? `<h3>${esc(sc.name)}</h3><ol class="list">${top.map((f) => `<li><b>${esc(subName.get(f.sub) ?? f.sub)}</b><span class="meta">${f.wrong} wrong · ${f.acc}% right</span></li>`).join('')}</ol>` : '';
     }).filter(Boolean);
     $('fix').innerHTML = parts.length ? parts.join('') : '<p class="note">Nothing to fix from the last 14 days.</p>';
+  }
+
+  /** Open answers of the child being viewed (oe_for_parent, migration 017): hidden when there are none or on error. */
+  let openSeq = 0;
+  async function renderOpen() {
+    const my = ++openSeq, panel = $('open-panel');
+    if (!viewId) { panel.hidden = true; return; }
+    const { data, error } = await supabase.rpc('oe_for_parent', { p_child: viewId });
+    if (my !== openSeq) return; // a newer pick owns the panel
+    const rows = (!error && Array.isArray(data) ? data : []) as { question: string | null; answer: string; key_text: string | null;
+      child_lines: unknown; self_ticks: unknown; submitted_at: string }[];
+    panel.hidden = !rows.length;
+    $('open-list').innerHTML = '<ol class="list">' + rows.map((r) => {
+      const lines = Array.isArray(r.child_lines) ? r.child_lines.filter((x): x is string => typeof x === 'string') : [];
+      const ticked = new Set(Array.isArray(r.self_ticks) ? r.self_ticks.filter((x): x is string => typeof x === 'string') : []);
+      const checks = lines.map((l, i) => `<li>${ticked.has(`p${i + 1}`) ? '✓' : '·'} ${esc(l)}</li>`).join('');
+      return `<li><div class="wq-stem" lang="zh-Hans">${esc(r.question ?? '')}</div>`
+        + `<span class="meta">Their answer (${esc(fmtDate(Date.parse(r.submitted_at)))}):</span><div lang="zh-Hans">${esc(r.answer)}</div>`
+        + `<span class="meta">The school's answer:</span><div lang="zh-Hans">${esc(r.key_text ?? '')}</div>`
+        + (checks ? `<span class="meta">Points they ticked (✓):</span><ul class="oe-ticks" lang="zh-Hans">${checks}</ul>` : '') + '</li>';
+    }).join('') + '</ol>';
   }
 
   function renderMistakes() {
@@ -982,7 +1006,7 @@ const data = {
   let child: { id: string; rev: number | null; raw: SaveV1; writable: boolean } | null = null;
   let pick = 0, isParentView = false, pickerReady = false;
   let fillSettings = () => {};
-  const renderAll = () => { snapUi(); wrongSeq++; viewSeq++; renderSummary(); renderCrumbs(); renderTopics(); renderDays(); renderMistakes(); renderFix(); renderWrong(); renderRetest(); fillSettings(); };
+  const renderAll = () => { snapUi(); wrongSeq++; viewSeq++; renderSummary(); renderCrumbs(); renderTopics(); renderDays(); renderMistakes(); renderFix(); void renderOpen(); renderWrong(); renderRetest(); fillSettings(); };
   const asSave = (d: unknown) => (d ? (migrate(d) as SaveV1) : (cleanSave(null) as SaveV1));
   async function showChild(id: string, writable = isParentView) {
     const my = ++pick;
@@ -1105,7 +1129,7 @@ const data = {
     }
     // the admin sees this device's save: its past-paper questions are the device player's (the player session)
     try { viewId = (await player.auth.getSession()).data.session?.user.id ?? null; } catch { viewId = null; }
-    renderSummary(); renderCrumbs(); renderTopics(); renderDays(); renderMistakes(); renderFix(); renderWrong(); renderRetest();
+    renderSummary(); renderCrumbs(); renderTopics(); renderDays(); renderMistakes(); renderFix(); void renderOpen(); renderWrong(); renderRetest();
     void initAdminKids(viewId);
   }
 

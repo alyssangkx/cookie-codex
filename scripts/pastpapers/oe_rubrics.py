@@ -11,6 +11,9 @@ lints, ties verdicts to the exact text checked, and applies. Nothing here upload
                                                   (approved false); doubts -> WORK/LANG/doubts.jsonl
   oe_rubrics.py approve LANG FILE                 a PERSON's list of ids (one per line, after reading each passage) ->
                                                   approved true, except a question whose passage text is garbled
+  oe_rubrics.py sheet LANG                        WORK/LANG/review.html: a private local page (exam pages, question, school
+                                                  answer, points, checklist) with a tick per question and a button that
+                                                  copies the ticked ids for `approve`. Never publish it (past-paper content).
   oe_rubrics.py selftest
 
 LANG is zh (Chinese 阅读理解二; English Comprehension OE comes later). WORK is /data/alvin/tmp/cookie-codex/oerub (private:
@@ -361,6 +364,40 @@ def cmd_approve(a):
     print(dict(c), f'of {len(ids)} listed')
 
 
+def cmd_sheet(a):
+    import html
+    qs = {q['id']: q for q in questions(a.lang)}
+    recs = written(a.lang)
+    rs = [r for r in jl(WORK / a.lang / 'rubrics.jsonl') if r.get('passage_found') and not r.get('garbled')]
+    e = html.escape
+    parts = []
+    for r in rs:
+        q = qs.get(r['qid'])
+        if not q:
+            continue
+        stem = seen_question(q, recs.get(r['qid'], {})) or q['question']
+        pts = ''.join(f"<li>{e(p['id'])} ({p['marks']}): {e(p['idea'])}<br><small>accept: {e(' | '.join(p.get('accept') or []))}"
+                      f"<br>reject: {e(' | '.join(p.get('reject') or []))}</small></li>" for p in r['points'])
+        lines = ''.join(f'<li>{e(x)}</li>' for x in r['child_lines'])
+        imgs = ''.join(f'<img loading="lazy" src="file://{e(pg)}" alt="page">' for pg in q['pages'])
+        parts.append(f'<section id="{e(r["qid"])}"><h2><label><input type="checkbox" value="{e(r["qid"])}"> {e(q["src"])} · '
+                     f'{r["marks"]} marks{" · approved" if r.get("approved") else ""}</label></h2><details><summary>Exam pages</summary>{imgs}</details>'
+                     f'<p class="q">{e(stem)}</p><p><b>School answer:</b> {e(r["key_text"])}</p><ol>{pts}</ol>'
+                     f'<p><b>Checklist the child sees:</b></p><ul>{lines}</ul></section>')
+    page = ('<!doctype html><meta charset="utf-8"><title>Rubric review</title><style>body{font:16px/1.6 sans-serif;max-width:900px;'
+            'margin:1rem auto;padding:0 1rem}section{border-top:2px solid #ccc;padding:.6rem 0}img{max-width:100%;display:block;'
+            'margin:.4rem 0;border:1px solid #ddd}.q{font-size:1.15rem}#bar{position:sticky;top:0;background:#fff;padding:.5rem 0}'
+            'small{color:#555}</style><div id="bar"><b>Read each passage, tick the rubrics you approve.</b> '
+            '<button id="copy">Copy ticked ids</button> <span id="n"></span></div>' + ''.join(parts) +
+            '<script>const b=document.getElementById("copy"),n=document.getElementById("n");'
+            'const ids=()=>[...document.querySelectorAll("input:checked")].map(x=>x.value);'
+            'document.addEventListener("change",()=>n.textContent=ids().length+" ticked");'
+            'b.onclick=()=>navigator.clipboard.writeText(ids().join("\\n")).then(()=>n.textContent="copied "+ids().length);</script>')
+    out = WORK / a.lang / 'review.html'
+    out.write_text(page)
+    print(f'{len(parts)} rubrics -> {out} (private: open it in your own browser; paste the copied ids into a file for `approve`)')
+
+
 def selftest():
     q = {'key': '因为他的小狗走丢了，所以他很伤心。他到处寻找小狗。', 'marks': 2, 'question': '小明为什么哭了？', 'passage_text': ''}
     good = {'points': [{'id': 'p1', 'marks': 1, 'idea': '小狗走丢了', 'accept': ['狗不见了'], 'reject': ['狗死了']},
@@ -417,7 +454,7 @@ def selftest():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest='cmd', required=True)
-    for name in ('pack', 'lint', 'checkpack', 'apply', 'approve'):
+    for name in ('pack', 'lint', 'checkpack', 'apply', 'approve', 'sheet'):
         s = sp.add_parser(name)
         s.add_argument('lang', choices=sorted(LANGS))
         if name == 'approve':
@@ -432,7 +469,7 @@ def main():
     a = ap.parse_args()
     if a.cmd == 'selftest':
         return selftest()
-    {'pack': cmd_pack, 'lint': cmd_lint, 'checkpack': cmd_checkpack, 'apply': cmd_apply, 'approve': cmd_approve}[a.cmd](a)
+    {'pack': cmd_pack, 'lint': cmd_lint, 'checkpack': cmd_checkpack, 'apply': cmd_apply, 'approve': cmd_approve, 'sheet': cmd_sheet}[a.cmd](a)
 
 
 if __name__ == '__main__':

@@ -8,7 +8,7 @@ interface Props {
 const { title, description } = Astro.props;
 // One list of private routes: the login gate below guards GAME and PARENT; all of them (plus the sign-in
 // pages) are kept out of search results with "noindex, follow", so the Library stays findable through them.
-const GAME = '^/(train|quiz|paper|collection|shop)(/|$)';
+const GAME = '^/(train|quiz|paper|collection|shop|open)(/|$)';
 const path = Astro.url.pathname.replace(/\/+$/, '');
 const hidden = path === '' || new RegExp(GAME).test(path) || /^\/(parent|login|admin|grownups|signup|reset)(\/|$)/.test(path);
 ---
