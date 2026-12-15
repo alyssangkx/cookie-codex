@@ -8,7 +8,11 @@ export const DRAFT_KEY = 'oe-draft'; // kv: the answer being typed, kept over a 
 const DRAFT_DAYS = 7;
 const ID_RE = /^pp-[0-9a-f]{10}$/;
 
-export interface OeItem { id: string; stem: string; marks: number; seq: number | null; answered: boolean; pictures: string[] }
+export interface OeItem { id: string; stem: string; marks: number; seq: number | null; answered: boolean; pictures: string[]; texts: string[] }
+
+/** A day block that stops open answers: the time limit, the evening cut-off and a rest day do; the quiz limit does not
+ *  (open answers are not quizzes; they count toward the time limit only). */
+export const blocksOpen = (b: string | null) => !!b && b !== 'quizzes';
 
 /** The section is shown when it has approved questions and is switched on (or for the unlimited test account). */
 export function openVisible(counts: Record<string, unknown>, sub: string, unlimited: boolean) {
@@ -26,11 +30,14 @@ export function toItem(row: unknown, supabaseUrl: string): OeItem | null {
   const r = row as { id?: unknown; stem?: unknown; marks?: unknown; seq?: unknown; answered?: unknown; figures?: unknown };
   if (!r || typeof r.id !== 'string' || !ID_RE.test(r.id) || typeof r.stem !== 'string' || !r.stem.trim()) return null;
   if (!Number.isInteger(r.marks) || (r.marks as number) < 1 || (r.marks as number) > 12) return null;
-  const figs = Array.isArray(r.figures) ? r.figures as { url?: unknown }[] : [];
-  const pictures = figs.map((f) => (typeof f?.url === 'string' && safeSignedUrl(f.url, supabaseUrl) ? f.url : null));
+  const figs = Array.isArray(r.figures) ? r.figures as { url?: unknown; text?: unknown; path?: unknown }[] : [];
+  // a passage turned into text (pp-serve passes {text} with no URL) is shown as text; anything else must be our signed picture
+  const isText = (f: { text?: unknown; path?: unknown }) => typeof f?.text === 'string' && f.text.trim() !== '' && f.path === undefined;
+  const texts = figs.filter(isText).map((f) => (f.text as string).trim());
+  const pictures = figs.filter((f) => !isText(f)).map((f) => (typeof f?.url === 'string' && safeSignedUrl(f.url, supabaseUrl) ? f.url : null));
   if (pictures.some((p) => p === null)) return null; // a page we cannot show: leave the question out
   return { id: r.id, stem: r.stem.trim(), marks: r.marks as number, seq: Number.isInteger(r.seq) ? r.seq as number : null,
-           answered: r.answered === true, pictures: pictures as string[] };
+           answered: r.answered === true, pictures: pictures as string[], texts };
 }
 
 /** The draft for this player and question, if it is recent; otherwise empty. */

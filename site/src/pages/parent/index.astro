@@ -361,16 +361,19 @@ const data = {
     const { data, error } = await supabase.rpc('oe_for_parent', { p_child: viewId });
     if (my !== openSeq) return; // a newer pick owns the panel
     const rows = (!error && Array.isArray(data) ? data : []) as { question: string | null; answer: string; key_text: string | null;
-      child_lines: unknown; self_ticks: unknown; submitted_at: string }[];
+      child_lines: unknown; self_ticks: unknown; submitted_at: string; rubric_ver?: number | null; rubric_now?: number | null }[];
     panel.hidden = !rows.length;
     $('open-list').innerHTML = '<ol class="list">' + rows.map((r) => {
       const lines = Array.isArray(r.child_lines) ? r.child_lines.filter((x): x is string => typeof x === 'string') : [];
       const ticked = new Set(Array.isArray(r.self_ticks) ? r.self_ticks.filter((x): x is string => typeof x === 'string') : []);
-      const checks = lines.map((l, i) => `<li>${ticked.has(`p${i + 1}`) ? '✓' : '·'} ${esc(l)}</li>`).join('');
+      // the ticks index the checklist the child saw: after a rubric change they would sit against different lines
+      const changed = r.rubric_ver != null && r.rubric_now != null && r.rubric_ver !== r.rubric_now;
+      const checks = changed ? '' : lines.map((l, i) => `<li>${ticked.has(`p${i + 1}`) ? '✓' : '·'} ${esc(l)}</li>`).join('');
       return `<li><div class="wq-stem" lang="zh-Hans">${esc(r.question ?? '')}</div>`
         + `<span class="meta">Their answer (${esc(fmtDate(Date.parse(r.submitted_at)))}):</span><div lang="zh-Hans">${esc(r.answer)}</div>`
         + `<span class="meta">The school's answer:</span><div lang="zh-Hans">${esc(r.key_text ?? '')}</div>`
-        + (checks ? `<span class="meta">Points they ticked (✓):</span><ul class="oe-ticks" lang="zh-Hans">${checks}</ul>` : '') + '</li>';
+        + (checks ? `<span class="meta">Points they ticked (✓):</span><ul class="oe-ticks" lang="zh-Hans">${checks}</ul>` : '')
+        + (changed ? '<span class="meta">The checklist was revised after this answer, so their ticks are not shown.</span>' : '') + '</li>';
     }).join('') + '</ol>';
   }
 

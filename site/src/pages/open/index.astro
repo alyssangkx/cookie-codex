@@ -57,7 +57,7 @@ const data = JSON.stringify({ counts, names }).replace(/</g, '\\u003c');
 <script>
   import { load, save, dayBlock, blockMessage, isUnlimited, kv, addStudyTime } from '../../lib/store';
   import { supabase, currentSession, callFunction, SUPABASE_URL } from '../../lib/supabase';
-  import { openVisible, canHandIn, charCount, toItem, draftFor, draftJson, ticksFrom, toFeedback, OE_MAX_ZH, OE_SESSION, DRAFT_KEY, type OeItem } from '../../lib/open';
+  import { openVisible, canHandIn, charCount, toItem, draftFor, draftJson, ticksFrom, toFeedback, blocksOpen, OE_MAX_ZH, OE_SESSION, DRAFT_KEY, type OeItem } from '../../lib/open';
 
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const D = JSON.parse($('oe-data').textContent!) as { counts: Record<string, unknown>; names: Record<string, { name: string; school: string; slug: string }> };
@@ -75,7 +75,7 @@ const data = JSON.stringify({ counts, names }).replace(/</g, '\\u003c');
   async function begin() {
     if (!info || !openVisible(D.counts, sub, isUnlimited())) return status('This section is not open yet.');
     const block = dayBlock(load(), 'tier');
-    if (block) return status(blockMessage(block, load()));
+    if (blocksOpen(block)) return status(blockMessage(block!, load()));
     const sess = await currentSession().catch(() => null);
     if (!sess) return status('Please sign in again.');
     owner = sess.user.id;
@@ -95,6 +95,7 @@ const data = JSON.stringify({ counts, names }).replace(/</g, '\\u003c');
     $('oe-meta').textContent = `Question ${at + 1} of ${items.length} · ${q.marks} mark${q.marks === 1 ? '' : 's'}${q.answered ? ' · answered before' : ''}`;
     $('oe-stem').textContent = q.stem;
     const pages = $('oe-pages'); pages.replaceChildren();
+    q.texts.forEach((x) => { const p = document.createElement('p'); p.className = 'oe-text'; p.lang = 'zh-Hans'; p.textContent = x; pages.append(p); });
     q.pictures.forEach((u, i) => { const img = document.createElement('img'); img.src = u; img.alt = `Exam page ${i + 1} of the passage and questions`; img.loading = 'lazy'; pages.append(img); });
     $<HTMLDetailsElement>('oe-passage').open = at === 0; // open for the first question of the passage, folded after
     const box = $<HTMLTextAreaElement>('oe-box');
@@ -115,15 +116,20 @@ const data = JSON.stringify({ counts, names }).replace(/</g, '\\u003c');
   box.addEventListener('compositionend', () => { composing = false; refresh(); });
   box.addEventListener('input', () => { if (items[at]) kv.set(DRAFT_KEY, draftJson(owner, items[at].id, box.value, Date.now())); refresh(); });
 
+  // every stretch on the page counts toward the daily time limit: logged at hand-in, skip, next and when the page is left,
+  // then the clock restarts (addStudyTime caps one stretch at 30 minutes)
   function logTime() {
     const s = load(); addStudyTime(s, Date.now() - started); save(s);
+    started = Date.now();
   }
+  addEventListener('pagehide', () => { if (items.length) logTime(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && items.length) logTime(); else started = Date.now(); });
 
   $('oe-hand').addEventListener('click', async () => {
     const q = items[at], text = box.value;
     if (!canHandIn(text, composing)) return;
     const block = dayBlock(load(), 'tier');
-    if (block) return status(blockMessage(block, load()));
+    if (blocksOpen(block)) return status(blockMessage(block!, load()));
     $<HTMLButtonElement>('oe-hand').disabled = true;
     const { data, error } = await supabase.rpc('oe_submit', { p_qid: q.id, p_answer: text.trim() });
     if (error) {
@@ -132,9 +138,9 @@ const data = JSON.stringify({ counts, names }).replace(/</g, '\\u003c');
         : error.code === 'P0002' ? 'This question has been taken out. Skip to the next one.' : "Couldn't hand it in. Check the connection and try again.");
     }
     const fb = toFeedback(data);
-    if (!fb) return status("Couldn't show the school's answer. Try again later.");
+    logTime(); kv.del(DRAFT_KEY); handedIn++; // the answer is saved either way
+    if (!fb) { status("Your answer was saved, but the school's answer couldn't be shown. Go on to the next question."); return next(); }
     status('');
-    logTime(); kv.del(DRAFT_KEY); handedIn++;
     $('oe-write').hidden = true; $('oe-check').hidden = false;
     $('oe-mine').textContent = text.trim();
     $('oe-key').textContent = fb.key;
@@ -155,7 +161,7 @@ const data = JSON.stringify({ counts, names }).replace(/</g, '\\u003c');
   });
 
   $('oe-skip').addEventListener('click', () => { logTime(); next(); }); // a skip records nothing: the question stays new
-  $('oe-next').addEventListener('click', () => next());
+  $('oe-next').addEventListener('click', () => { logTime(); next(); });
 
   function next() {
     $('oe-saved').textContent = '';
@@ -179,6 +185,7 @@ const data = JSON.stringify({ counts, names }).replace(/</g, '\\u003c');
   .oe-page .oe-passage summary::before { content: '▸'; margin-right: 0.4rem; }
   .oe-page .oe-passage[open] summary::before { content: '▾'; }
   .oe-page .oe-pages img { display: block; width: 100%; height: auto; margin: 0.4rem 0; border: 1px solid var(--crust); border-radius: 6px; background: #fff; }
+  .oe-page .oe-text { white-space: pre-line; line-height: 1.8; background: #fff; border: 1px solid var(--crust); border-radius: 6px; padding: 0.6rem 0.8rem; }
   .oe-page .oe-stem { font-size: 1.15rem; line-height: 1.7; margin: 0.9rem 0; white-space: pre-line; }
   .oe-page label { display: block; font-weight: 600; margin: 0.4rem 0; }
   .oe-page textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 1.1rem; line-height: 1.6; padding: 0.6rem; border: 1.5px solid var(--crust); border-radius: 8px; background: #fff; color: inherit; resize: vertical; min-height: 7rem; }

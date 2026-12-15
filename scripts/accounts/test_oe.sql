@@ -203,6 +203,32 @@ select pg_temp.fails($$select public.oe_session('chi-yuedu-open-text', 3)$$, 'a 
 reset role;
 select pg_temp.ok((select self_ticks = '["p1"]' from public.oe_answers where id = :b1_row), 'another child cannot change a row''s ticks');
 
+-- ---- 018: a passage without a group, trying again, the daily serve log, one line per point, versions for the parent
+insert into public.pp_items (id, src_id, subject, subtopic, level, stem, options, answer, year, blind_src, kind) values
+  ('pp-e0e000000a', 'oe-a', 'chinese', 'chi-yuedu-open-text', 'basic', '没有组的题目', '[]', 0, 2024, 'b', 'open');
+insert into public.oe_rubrics (qid, key_text, points, child_lines, marks, approved) values
+  ('pp-e0e000000a', 'SECRETKEY solo', '[{"id":"p1","marks":2}]', '["x"]', 2, true);
+select pg_temp.fails($$insert into public.oe_rubrics (qid, key_text, points, child_lines, marks) values
+  ('pp-e0e0000005', 'k', '[{"id":"p1"},{"id":"p2"}]', '["one line"]', 2)$$, 'a rubric needs one checklist line per point');
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000b1');
+select public.oe_submit('pp-e0e0000006', '答案'); select public.oe_submit('pp-e0e0000008', '答案');
+select pg_temp.ok((select (s->>'all_answered')::boolean = false and jsonb_array_length(s->'items') = 1 and s->'items'->0->>'id' = 'pp-e0e000000a'
+                     from (select public.oe_session('chi-yuedu-open-text', 3) s) x), 'a question without a group is its own passage, not "all answered"');
+select public.oe_submit('pp-e0e000000a', '答案');
+select pg_temp.ok((select (s->>'all_answered')::boolean and jsonb_array_length(s->'items') >= 1
+                          and (select count(distinct coalesce(e->>'grp', e->>'id')) from jsonb_array_elements(s->'items') e) = 1
+                     from (select public.oe_session('chi-yuedu-open-text', 5) s) x), 'trying again serves ONE passage, not a mix');
+select pg_temp.fails($$select * from public.oe_progress('bad sub!')$$, 'oe_progress refuses a malformed section');
+reset role;
+select pg_temp.ok((select count(*) >= 3 from private.pp_served where user_id = 'e0e0e0e0-0000-0000-0000-0000000000b1' and item_id like 'pp-e0e0%'),
+                  'served open questions are logged like pp_serve (daily limit and alert)');
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000b0');
+select pg_temp.ok((select bool_and(rubric_ver is not null and rubric_now is not null) from public.oe_for_parent('e0e0e0e0-0000-0000-0000-0000000000b1')),
+                  'the parent gets the rubric version the answer was given under and the current one');
+reset role;
+
 -- ---- expiry and purge
 update public.oe_answers set expires_at = now() - interval '1 second' where answer = '第二次';
 set role authenticated;
