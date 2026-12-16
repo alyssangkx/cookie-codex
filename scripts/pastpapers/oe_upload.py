@@ -10,7 +10,7 @@ question row stays so saves and reports still resolve. Needs migration 017 on th
 --apply needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the environment (the owner runs it in their own terminal).
 Writes site/src/data/oe_counts.json ({section: approved questions}) for the site, numbers only.
 """
-import argparse, hashlib, json, os, sys
+import argparse, hashlib, json, os, re, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -35,6 +35,20 @@ def clean_stem(stem):
     return '\n'.join(lines).strip() or stem.strip()
 
 
+MCQ_KEY = re.compile(r'\s*[(（]?[1-4][)）]?\s*($|[，,、 ])')  # "2" or "(2) ...": a multiple-choice item
+DUP_Q = re.compile(r'[(（]([^)）]{4,})[)）]\s*\1')  # "(爸爸的反应是什么？) 爸爸的反应是什么？": a misread stem
+
+
+def unfit(key, stem):
+    """Why an approved rubric still cannot go up (approval review, 17 Dec 2026), or None. A multiple-choice item's
+    options are not shown on the open-answer page; a stem with a fragment read twice confuses the child."""
+    if MCQ_KEY.match(key):
+        return 'multiple-choice key'
+    if DUP_Q.search(stem):
+        return 'question fragment repeated'
+    return None
+
+
 def rows(lang):
     """(pp_items rows, oe_rubrics rows, pages to send {bucket path: source jpg}) for the approved, clean rubrics."""
     subject, section = SECTION[lang]
@@ -47,6 +61,8 @@ def rows(lang):
             continue
         rec = recs.get(r['qid'], {})
         stem = R.seen_question(q, rec) or q['question']
+        if unfit(r['key_text'], stem):
+            continue
         figs = []
         for pg in q['pages']:
             path = page_path(q['paper'], pg)
@@ -141,6 +157,8 @@ def selftest():
     assert pp_id('chi-2025-001-q33') == R.pp_id('chi-2025-001-q33')  # the same id the rubrics use
     assert clean_stem('根据短文和上下文的意思，回答问题，然后把答案填写在作答簿上。\n文中表示“糟糕”的词语是：') == '文中表示“糟糕”的词语是：'
     assert clean_stem('作者为什么哭了？') == '作者为什么哭了？'
+    assert unfit('2', '哪一项是对的？') and unfit('(1) 上网报名', 'x') and not unfit('12点', 'x') and not unfit('因为他很累', 'x')
+    assert unfit('因为……', '(爸爸的反应是什么？) 爸爸的反应是什么？') and not unfit('因为……', '爸爸的反应是什么？')
     print('selftest ok')
 
 
