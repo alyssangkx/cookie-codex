@@ -350,7 +350,9 @@ const tiers = (['b', 'i', 'c'] as const).map((k, n) => {
     }
     // the hero: the tier to train next, its mastery, Start and its card
     const heroReward = $('c-reward');
-    if (!heroTier) {
+    if (!heroTier && !document.getElementById('oe-entry')?.hidden) {
+      $('c-hero').hidden = true; // a written-answer section: its entry above is the way in
+    } else if (!heroTier) {
       $('c-tag').textContent = 'Coming soon';
       $('c-name').textContent = 'No questions yet';
       $('c-mastery').hidden = true;

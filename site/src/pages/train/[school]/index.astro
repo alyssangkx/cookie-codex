@@ -3,6 +3,8 @@ import Base from '../../../layouts/Base.astro';
 import { SCHOOLS, subsOf, subSlug, listGroup, unitName, banksHash, wholeSubs } from '../../../lib/train';
 import { groupByTopic, type SubInfo } from '../../../lib/suggest';
 import { TIERS, type School } from '../../../lib/store';
+import { openVisible } from '../../../lib/open';
+import oeCounts from '../../../data/oe_counts.json';
 
 export function getStaticPaths() {
   return SCHOOLS.map((s) => ({ params: { school: s.id }, props: { school: s } }));
@@ -14,6 +16,8 @@ const infos: (SubInfo & { file: string | null; home: number; cloze?: true })[] =
   playable: s.playable, count: s.count, hash: s.hash, file: s.file, home: s.home, ...(s.pool ? { pool: s.pool } : {}),
   ...(wholeSubs.includes(s.id) ? { cloze: true } : {}),
 }));
+// written-answer sections switched on for every child (oe_counts.json _live): listed as open, not "Coming soon"
+const oeOpen = (id: string) => openVisible(oeCounts as Record<string, unknown>, id, false);
 const groups = groupByTopic(infos) as { topic: string; name: string; subs: typeof infos }[];
 const clientData = JSON.stringify(infos).replace(/</g, '\\u003c');
 const playableCount = (g: (typeof groups)[number]) => g.subs.reduce((n, s) => n + TIERS.filter((t) => s.playable[t]).length, 0);
@@ -53,15 +57,17 @@ const playableCount = (g: (typeof groups)[number]) => g.subs.reduce((n, s) => n 
               <span class="th-mini" aria-hidden="true"><span class="th-topic-fill" style="width:0%"></span></span>
               {playableCount(g) > 0
                 ? <span class="th-topic-count"><span class="th-cleared">0</span> of {playableCount(g)} stops reached</span>
-                : <span class="th-topic-count">Coming soon</span>}
+                : <span class="th-topic-count">{g.subs.some((s) => oeOpen(s.id)) ? 'Written answers' : 'Coming soon'}</span>}
             </span>
           </summary>
           <ul class="th-subs">
             {g.subs.map((s) => (
-              <li class={`th-sub${TIERS.some((t) => s.playable[t]) ? '' : ' th-sub-soon'}`}>
+              <li class={`th-sub${TIERS.some((t) => s.playable[t]) || oeOpen(s.id) ? '' : ' th-sub-soon'}`}>
                 <a class="th-sub-name" href={`/train/${school.id}/${s.slug}/`}>{s.name}</a>
                 <span class="th-home">Primary {s.home}</span>
-                {!TIERS.some((t) => s.playable[t]) && <span class="th-chips"><span class="th-soon-tag">Coming soon: no questions yet</span></span>}
+                {!TIERS.some((t) => s.playable[t]) && (oeOpen(s.id)
+                  ? <span class="th-chips"><a class="th-chip" href={`/train/${school.id}/${s.slug}/`}>Write your answers</a></span>
+                  : <span class="th-chips"><span class="th-soon-tag">Coming soon: no questions yet</span></span>)}
                 {TIERS.some((t) => s.playable[t]) && <span class="th-chips">
                   <a class="th-chip one" href={`/train/${school.id}/${s.slug}/`} data-sub={s.id}>
                     <span class="dots" aria-hidden="true">{TIERS.filter((t) => s.playable[t]).map(() => <i></i>)}</span><span class="th-chip-txt">{s.name}</span>
