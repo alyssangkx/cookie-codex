@@ -20,6 +20,9 @@ SCHOOLS = ["math", "science", "english", "chinese"]
 # cleared tier shows the card it gave (store.ts slotCard), whatever its slot now holds.
 NEW = {"math": (26, 24, 18), "science": (30, 24, 20), "english": (8, 9, 7), "chinese": (8, 9, 7)}
 HIGH_SHARE = {"math": 9, "science": 10, "english": 3, "chinese": 4}  # legendary + super-epic capstones
+# Cookies taken out after a deal (the wiki renamed one we had already): each keeps its place in the shuffle and is dropped
+# after it, so no other card moves. rajapendra-cookie-of-mortality was a second copy of rajapendra-cookie (17 Dec 2026).
+RETIRED_COOKIES = {"rajapendra-cookie-of-mortality": "beast"}
 FIRST_DUP = 7  # no duplicate in the first 7 slots (so the 7 commons open Math)
 SEED = "ccx-rewards-2027"
 
@@ -138,8 +141,13 @@ def main(playable=None, out_path=None, cookies_path=None):
     by = {}
     for c in cookies:
         by.setdefault(c["rarity"], []).append(c["slug"])
+    for slug, rar in RETIRED_COOKIES.items():  # appended, as it was last in cookies.json
+        assert slug not in by.get(rar, []), ("retired cookie is back in cookies.json", slug)
+        by.setdefault(rar, []).append(slug)
     for v in by.values():
         rng.shuffle(v)
+    for slug, rar in RETIRED_COOKIES.items():
+        by[rar].remove(slug)
     # pool sizes follow NEW: Basic = commons + specials + epics, Intermediate = rares + epics, Competent = legendaries and
     # super-epics (HIGH_SHARE) + the remaining epics; every non-milestone cookie is used exactly once
     n_b, n_i, n_c = (sum(NEW[s][k] for s in SCHOOLS) for k in range(3))
