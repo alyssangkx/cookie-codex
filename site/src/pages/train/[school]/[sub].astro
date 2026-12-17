@@ -350,8 +350,10 @@ const tiers = (['b', 'i', 'c'] as const).map((k, n) => {
     }
     // the hero: the tier to train next, its mastery, Start and its card
     const heroReward = $('c-reward');
-    if (!heroTier && !document.getElementById('oe-entry')?.hidden) {
-      $('c-hero').hidden = true; // a written-answer section: its entry above is the way in
+    const oeEntry = document.getElementById('oe-entry'); // rendered only on a section with written answers
+    if (!heroTier && oeEntry && !oeEntry.hidden) {
+      // a written-answer section with no playable tier: its entry above is the way in, so no empty quiz box or tier cards
+      for (const el of [$('c-hero'), ...root.querySelectorAll<HTMLElement>('.tiers-h, .tiers, details.how')]) el.hidden = true;
     } else if (!heroTier) {
       $('c-tag').textContent = 'Coming soon';
       $('c-name').textContent = 'No questions yet';
