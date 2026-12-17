@@ -101,6 +101,9 @@ def main(names, images=None):
         for k in ("backstory", "personality"):  # a wiki placeholder ("WIP.", "TBA") is no text
             if re.fullmatch(r"\W*(wip|tba|tbd|coming soon)\W*", lore[k], re.I):
                 lore[k] = ""
+        if r not in data["rarityOrder"]:  # a rarity the Codex has no shelf for yet
+            order = data["rarityOrder"]
+            order.insert(order.index("special") + 1 if r == "guest" and "special" in order else order.index("rare"), r)
         data["cookies"].append({"slug": slug(name), "name": name, "rarity": r, "image": f"/cookies/{file}",
                                 "backstory": lore["backstory"], "personality": lore["personality"],
                                 "personalityTags": tags_for(lore["personality"]), "wikiUrl": lore["wikiUrl"]})

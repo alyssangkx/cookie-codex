@@ -142,6 +142,18 @@ def main():
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     order = sorted(rarity_map, key=rarity_map.get, reverse=True)
+    # cookies added from the wiki (add_wiki_cookies.py: noff.gg lacks them or refuses scripts) stay, with their rarities
+    prev = json.loads(OUT.read_text()) if OUT.exists() else {"rarityOrder": [], "cookies": []}
+    seen = {c["slug"] for c in out} | {c["name"] for c in out}
+    kept = [c for c in prev["cookies"] if c["slug"] not in seen and c["name"] not in seen]
+    out += kept
+    for r in prev["rarityOrder"]:
+        if r not in order:
+            after = prev["rarityOrder"][:prev["rarityOrder"].index(r)]
+            at = max((order.index(x) + 1 for x in after if x in order), default=len(order))
+            order.insert(at, r)
+    if kept:
+        print(f"kept {len(kept)} wiki-added cookies: {', '.join(c['name'] for c in kept)}")
     OUT.write_text(json.dumps({"rarityOrder": order, "tags": list(TAGS), "cookies": out},
                               indent=1, ensure_ascii=False))
 
