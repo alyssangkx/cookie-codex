@@ -1,5 +1,7 @@
 -- Cookie Codex, migration 019: written answers need the parent's agreement to privacy notice version 2 (owner, 17 Dec 2026:
--- "start steps 1 and 2" of the 阅读理解二 go-live). NOT APPLIED.
+-- "start steps 1 and 2" of the 阅读理解二 go-live). APPLIED to the live project 17 Dec 2026 on the owner's "go live 2",
+-- after parent-api was deployed, the secret set to 2 and the site pushed (verified read-only: trigger on, grants right,
+-- the owner household's 1 answer kept, question counts unchanged).
 -- Apply with:  supabase db query --remote --yes -f supabase/migrations/019_oe_consent.sql   (never `db push`).
 -- Test: scripts/accounts/sqltest.sh applies it after 018 and runs test_oe.sql.
 -- GO-LIVE ORDER (review, 17 Dec 2026): 1. deploy parent-api (register accepts the current notice and the one before);

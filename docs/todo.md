@@ -180,6 +180,8 @@ Chinese. Baseline 21 Nov (scanned cleanly / with key / blind agrees): Science 7,
 
 ## Question banks (content)
 
+- [x] 阅读理解二 go-live steps 1-2 (17 Dec 2026): 371 approved checklists uploaded (Test Player only); privacy notice v2, re-consent on the parent page, migration 019 applied. Left before children: owner sets oe_counts `_live: true` and the Chinese page label; 3 version-1 families are asked on their parent page.
+
 - [x] 19 released cookies added (Rajapendra Cookie of Mortality is the wiki's new name for Rajapendra Cookie: merged into the old slug, 17 Dec 2026) (owner, 17 Dec 2026): Rajapendra, Lychee Dragon, Rambutan, Jax, Pomni, Bouchéael, Traffic Candy, Doughael, the 5 Digital Circus guests (new rarity `guest`, dealt and priced as special) and the 7 BTS cookies; portraits saved by hand from the wiki (scripts blocked by Cloudflare); every reward re-dealt (earned cards stay; cleared tiers show what they gave). Cream Stew Cookie when released.
 
 - [x] Chinese school in paper order: Paper 2 Booklet A / B sections like English; 听后选答 (listening) and 句子排列 removed (in no past paper), no other card slot moved; English listening exam day and banner line removed (owner, 15 Dec 2026).
