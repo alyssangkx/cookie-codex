@@ -92,12 +92,15 @@ def main(names, images=None):
         if name in have or slug(name) in have:
             print(f"{name}: already there")
             continue
+        lore = wiki_lore(s, name) or {"backstory": "", "personality": "", "wikiUrl": ""}
+        if lore["wikiUrl"] and lore["wikiUrl"] in {c.get("wikiUrl") for c in data["cookies"]}:  # renamed on the wiki
+            print(f"{name}: already there under its old name (same wiki page)")
+            continue
         r = rarity(s, name)
         raw = local_picture(images, name) if images else portrait(s, name)
         file = slug(name).replace("-", "_") + ".webp"
         (RAW / ("wiki_" + file)).write_bytes(raw)
         square(raw).save(PUBLIC / file, "WEBP", quality=90)
-        lore = wiki_lore(s, name) or {"backstory": "", "personality": "", "wikiUrl": ""}
         for k in ("backstory", "personality"):  # a wiki placeholder ("WIP.", "TBA") is no text
             if re.fullmatch(r"\W*(wip|tba|tbd|coming soon)\W*", lore[k], re.I):
                 lore[k] = ""
