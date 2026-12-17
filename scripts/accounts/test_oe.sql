@@ -241,6 +241,26 @@ reset role;
 select private.purge_oe();
 select pg_temp.ok((select count(*) = 0 from public.oe_answers where answer = '第二次'), 'purge deletes expired rows');
 
+-- ---- a family still on privacy notice version 1 (019): no written answer is stored until the parent agrees again
+update public.families set consent_version = '1' where parent_id = 'e0e0e0e0-0000-0000-0000-0000000000b0';
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000b1');
+select pg_temp.ok((select public.oe_allowed() = false), 'oe_allowed is false on notice version 1');
+select pg_temp.fails($$select public.oe_submit('pp-e0e0000001', '没有同意')$$, 'no answer stored on notice version 1');
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000a2');
+select pg_temp.ok((select public.oe_allowed()), 'oe_allowed is true on a later notice');
+reset role;
+select pg_temp.ok((select count(*) = 0 from public.oe_answers where answer = '没有同意'), 'the refused answer left no row');
+update public.families set consent_version = '2' where parent_id = 'e0e0e0e0-0000-0000-0000-0000000000b0';
+set role authenticated;
+select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000b1');
+select pg_temp.ok((select public.oe_allowed()), 'agreeing again (version 2) allows answers');
+select pg_temp.fails($$select private.oe_consented('e0e0e0e0-0000-0000-0000-0000000000a1')$$, 'a child cannot call the private check');
+reset role;
+select pg_temp.ok((select not has_function_privilege('authenticated', 'private.oe_consented(uuid)', 'execute')), 'the private check is not granted to children');
+set role authenticated;
+reset role;
+
 -- ---- deleting a child
 update public.profiles set deleted_at = now() where id = 'e0e0e0e0-0000-0000-0000-0000000000a1';
 set role authenticated;

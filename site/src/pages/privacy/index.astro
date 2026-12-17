@@ -1,8 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
-// Version 1 (docs/accounts-plan.md 12.13). A changed notice needs a new CONSENT_VERSION (lib/supabase.ts and the
-// parent-api secret) so parents are asked to agree again.
-const UPDATED = '19 November 2026';
+// Version 2 (17 Dec 2026: written answers; version 1 was 19 Nov 2026, docs/accounts-plan.md 12.13). A changed notice needs
+// a new CONSENT_VERSION (lib/supabase.ts and the parent-api secret) so parents are asked to agree again.
+const UPDATED = '17 December 2026';
 const CONTACT = 'psleadmin@gmail.com';
 ---
 <Base title="Privacy notice: Cookie Codex" description="What Cookie Codex keeps about parents and children, why, and how to change or delete it.">
@@ -14,6 +14,7 @@ const CONTACT = 'psleadmin@gmail.com';
     <ul>
       <li><b>About you</b> (the parent or guardian): your email address and a password, held by our sign-in service. We use your email only to confirm your account and to reset your password. We never send newsletters or ads.</li>
       <li><b>About each child you add</b>: a first name or nickname, a 4-digit PIN (stored only in scrambled form, so nobody can read it back), and their game progress: quiz scores, which questions they got wrong and the answer they chose, cards earned, and time played each day.</li>
+      <li><b>Written answers</b>: in some sections your child types an answer in their own words, then checks it against the school's answer. We keep each written answer and the boxes your child ticks for 90 days, then delete them automatically. Written answers are not sent to any other company or to any AI service; if we ever want to mark them automatically, we will change this notice and ask you first.</li>
       <li>We do <b>not</b> ask for a child's email, birthday, school, photo, phone number or location.</li>
     </ul>
 
@@ -28,9 +29,9 @@ const CONTACT = 'psleadmin@gmail.com';
 
     <h2>Your choices</h2>
     <ul>
-      <li><b>See it:</b> the parent page shows each child's progress, and "Save code" exports a child's full progress. For a copy of everything else we hold (names, account email, sign-in records), email us.</li>
+      <li><b>See it:</b> the parent page shows each child's progress and written answers, and "Save code" exports a child's full progress. For a copy of everything else we hold (names, account email, sign-in records), email us.</li>
       <li><b>Correct it:</b> rename a child or change their PIN on the parent page.</li>
-      <li><b>Delete it:</b> "Delete account and all data" on the parent page removes you and every child. You can delete one child the same way. Your children can no longer sign in, and everything is erased after 7 days, and from backup copies within a further 4 weeks. Within those 7 days you can sign in as the parent and restore it.</li>
+      <li><b>Delete it:</b> "Delete account and all data" on the parent page removes you and every child. You can delete one child the same way. Your children can no longer sign in, and everything, written answers included, is erased after 7 days, and from backup copies within a further 4 weeks. Within those 7 days you can sign in as the parent and restore it.</li>
       <li><b>Withdraw consent:</b> deleting the account withdraws it.</li>
     </ul>
 

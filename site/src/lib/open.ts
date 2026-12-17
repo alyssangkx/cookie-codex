@@ -5,6 +5,8 @@ import { safeSignedUrl } from './pastpaper.ts';
 export const OE_MAX_ZH = 300; // characters in the box (the database's hard stop is 1,200)
 export const OE_SESSION = 3; // questions a session (one passage)
 export const DRAFT_KEY = 'oe-draft'; // kv: the answer being typed, kept over a reload or a locked phone
+/** Shown when the parent has not yet agreed to the privacy notice that covers written answers (migration 019). */
+export const CONSENT_NOTE = 'Ask your grown-up to agree to the updated privacy notice on the parent page. Then you can write answers here.';
 const DRAFT_DAYS = 7;
 const ID_RE = /^pp-[0-9a-f]{10}$/;
 

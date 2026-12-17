@@ -31,6 +31,13 @@ const data = {
     <p class="sr-only" id="pp-msg-live" role="status" aria-live="polite"></p>
     <p class="note" id="who-note">Signed in as the grown-up. This page shows the progress saved on this device (the mistakes list can show another child's).</p>
 
+    <div id="fam-consent" class="panel" hidden>
+      <h2>We updated the privacy notice</h2>
+      <p class="note">Some sections now let your child type an answer in their own words and check it against the school's answer. We keep those written answers for 90 days. Please read the <a href="/privacy/">privacy notice</a>; your children can write answers once you agree.</p>
+      <button type="button" class="btn" id="fam-consent-ok">I have read it and agree</button>
+      <p class="err" id="fam-consent-err" role="alert"></p>
+    </div>
+
     <div id="fam-deleted" class="panel" hidden>
       <h2>This account is being deleted</h2>
       <p class="note" id="fam-deleted-note"></p>
@@ -262,7 +269,7 @@ const data = {
   import { topToFix, daysTo, timeLeft } from '../../lib/plan';
   import { ppMode, isPpId, ppSubjectOf, cleanExplain, typedShape, underlineMarks, isTextFig, type PpExplain } from '../../lib/pastpaper';
   import { textFigureHtml } from '../../lib/passageset';
-    import { grownup as supabase, supabase as player, callFunction, callParentApi, roleOf } from '../../lib/supabase';
+    import { grownup as supabase, supabase as player, callFunction, callParentApi, roleOf, CONSENT_VERSION } from '../../lib/supabase';
 
   interface PSub { id: string; name: string; school: string; topic: string; file: string | null; content: boolean; avail: number; href: string;
     mode: 'pool' | 'merge' | 'replace' | null; pp: number }
@@ -862,7 +869,7 @@ const data = {
 
   // ------------------------------------------------------------ family (parent accounts; parent-api, docs 12.4)
   type FKid = { id: string; name: string; pin_set_at: string | null; created_at: string; deleted_at: string | null };
-  type Me = { deleted_at: string | null; children: FKid[] };
+  type Me = { deleted_at: string | null; children: FKid[]; consent_needed?: boolean };
   const ERR: Record<string, string> = {
     weak_pin: 'That PIN is too easy to guess (like 1234 or 1111). Pick another.',
     name_taken: 'That username is taken. Try adding a number or an initial, e.g. Emma2 or EmmaT.',
@@ -909,6 +916,7 @@ const data = {
   let me: Me | null = null;
   async function refreshFamily() {
     me = await callParentApi<Me>({ action: 'me' });
+    $('fam-consent').hidden = !me.consent_needed || !!me.deleted_at;
     if (me.deleted_at) {
       pick++; child = null; // a child's save still loading must not show again, nor take writes, under the deletion notice
       $('family').hidden = true; $('content').hidden = true; $('fam-deleted').hidden = false;
@@ -921,6 +929,15 @@ const data = {
   }
 
   async function initFamily() {
+    $('fam-consent-ok').addEventListener('click', async () => {
+      $('fam-consent-err').textContent = '';
+      await working($<HTMLButtonElement>('fam-consent-ok'), 'Saving…', async () => {
+        try { await callParentApi({ action: 'consent', consent_version: CONSENT_VERSION }); }
+        catch (err) { famFail(err); $('fam-consent-err').textContent = 'That did not save. Reload the page and try again.'; return; }
+        $('fam-consent').hidden = true;
+        await refreshFamily().catch(() => { $('fam-consent-err').textContent = 'Saved. Reload the page to see your family.'; });
+      });
+    });
     $('fam-add').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = $<HTMLInputElement>('add-name').value.trim(), a = $<HTMLInputElement>('add-pin').value, b = $<HTMLInputElement>('add-pin2').value;

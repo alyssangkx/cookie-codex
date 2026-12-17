@@ -95,7 +95,7 @@ export async function callParentApi<T = any>(body: Record<string, unknown>): Pro
 }
 
 /** The privacy notice version a parent accepts at sign-up (parent-api checks it against its CONSENT_VERSION). */
-export const CONSENT_VERSION = '1';
+export const CONSENT_VERSION = '2'; // 2 (17 Dec 2026): written answers
 
 /**
  * Pick up the session from an emailed link (sign-up confirmation, password reset). The client has

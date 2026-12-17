@@ -45,5 +45,6 @@ sc=$(run -t -o /dev/null < "$here/test_pp_seen_count.sql" 2>&1) || { echo "$sc" 
 echo "$sc" | sed -n 's/^.*NOTICE:  //p'; echo "$sc" | grep -q 'SEENCOUNT CHECKS PASSED' && echo 'SEENCOUNT CHECKS PASSED' || exit 1
 run -o /dev/null < "$mig/017_oe_answers.sql"
 run -o /dev/null < "$mig/018_oe_fixes.sql"
+run -o /dev/null < "$mig/019_oe_consent.sql"
 oe=$(run -t -o /dev/null < "$here/test_oe.sql" 2>&1) || { echo "$oe" | sed 's/^psql:<stdin>:[0-9]*: //' | grep -v '^$'; exit 1; }
 echo "$oe" | sed -n 's/^.*NOTICE:  //p' | tail -6; echo "$oe" | grep -q 'OE CHECKS PASSED' && echo 'OE CHECKS PASSED' || exit 1

@@ -141,10 +141,10 @@ Deno.serve(async (req) => {
       }
     };
     const family = async () => {
-      const f = await svc.from('families').select('deleted_at').eq('parent_id', caller.id).maybeSingle();
+      const f = await svc.from('families').select('deleted_at, consent_version').eq('parent_id', caller.id).maybeSingle();
       if (f.error) throw f.error;
       if (!f.data) throw new Refuse(404, 'not_found');
-      return f.data as { deleted_at: string | null };
+      return f.data as { deleted_at: string | null; consent_version: string };
     };
     if (role === 'parent' && !['me', 'register', 'restore_account'].includes(String(body.action)) && (await family()).deleted_at) {
       throw new Refuse(410, 'deleted');
@@ -155,7 +155,10 @@ Deno.serve(async (req) => {
         if (role === 'parent') return json({ ok: true }); // idempotent
         const consent = Deno.env.get('CONSENT_VERSION');
         if (!consent) throw new Error('missing configuration'); // fail closed: never record a notice that does not exist
-        if (typeof body.consent_version !== 'string' || body.consent_version !== consent) {
+        // the current notice, or the one before it for a page loaded just before a notice change (the family is then asked
+        // again on the parent page, and migration 019 holds written answers until it agrees); the version stored is the one shown
+        const prev = String(Number(consent) - 1);
+        if (typeof body.consent_version !== 'string' || (body.consent_version !== consent && body.consent_version !== prev)) {
           throw new Refuse(400, 'consent_required');
         }
         const ins = await svc.from('families').insert({ parent_id: caller.id, consent_version: body.consent_version });
@@ -169,7 +172,21 @@ Deno.serve(async (req) => {
         const r = await svc.from('profiles').select('id, name, pin_set_at, created_at, deleted_at').eq('parent_id', caller.id).eq('role', 'child').order('created_at');
         if (r.error) throw r.error;
         const f = await family();
-        return json({ deleted_at: f.deleted_at, children: r.data });
+        // the parent page asks again when the notice changed ('owner' is the owner's household)
+        // as the database decides (migration 019 refuses written answers on '1'), and any older notice than the current one
+        const want = Deno.env.get('CONSENT_VERSION');
+        const consent_needed = f.consent_version === '1' || (!!want && f.consent_version !== 'owner' && f.consent_version !== want);
+        return json({ deleted_at: f.deleted_at, children: r.data, consent_needed });
+      }
+      case 'consent': { // the parent agreed to the current notice on the parent page
+        const consent = Deno.env.get('CONSENT_VERSION');
+        if (!consent) throw new Error('missing configuration');
+        if (typeof body.consent_version !== 'string' || body.consent_version !== consent) throw new Refuse(400, 'consent_required');
+        const f = await family();
+        if (f.consent_version === 'owner') return json({ ok: true });
+        const up = await svc.from('families').update({ consent_version: consent, consented_at: new Date().toISOString() }).eq('parent_id', caller.id);
+        if (up.error) throw up.error;
+        return json({ ok: true });
       }
       case 'create_child': {
         const name = goodName(body.name);

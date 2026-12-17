@@ -57,7 +57,7 @@ const data = JSON.stringify({ counts, names }).replace(/</g, '\\u003c');
 <script>
   import { load, save, dayBlock, blockMessage, isUnlimited, kv, addStudyTime } from '../../lib/store';
   import { supabase, currentSession, callFunction, SUPABASE_URL } from '../../lib/supabase';
-  import { openVisible, canHandIn, charCount, toItem, draftFor, draftJson, ticksFrom, toFeedback, blocksOpen, OE_MAX_ZH, OE_SESSION, DRAFT_KEY, type OeItem } from '../../lib/open';
+  import { openVisible, canHandIn, charCount, toItem, draftFor, draftJson, ticksFrom, toFeedback, blocksOpen, OE_MAX_ZH, OE_SESSION, DRAFT_KEY, CONSENT_NOTE, type OeItem } from '../../lib/open';
 
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const D = JSON.parse($('oe-data').textContent!) as { counts: Record<string, unknown>; names: Record<string, { name: string; school: string; slug: string }> };
@@ -79,6 +79,8 @@ const data = JSON.stringify({ counts, names }).replace(/</g, '\\u003c');
     const sess = await currentSession().catch(() => null);
     if (!sess) return status('Please sign in again.');
     owner = sess.user.id;
+    const allowed = await supabase.rpc('oe_allowed');
+    if (!allowed.error && allowed.data === false) return status(CONSENT_NOTE); // the database would refuse the answer anyway
     const r = await callFunction('pp-serve', { open: sub, n: OE_SESSION }, sess.access_token).catch(() => null);
     if (!r || r.status === 429) return status(r ? 'That is enough for now. Come back later.' : "Couldn't load the questions. Check the connection and try again.");
     if (r.status !== 200 || !Array.isArray(r.body?.items)) return status("Couldn't load the questions. Try again later.");
