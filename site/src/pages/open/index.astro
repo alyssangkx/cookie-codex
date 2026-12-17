@@ -100,6 +100,7 @@ const data = JSON.stringify({ counts, names }).replace(/</g, '\\u003c');
     q.texts.forEach((x) => { const p = document.createElement('p'); p.className = 'oe-text'; p.lang = 'zh-Hans'; p.textContent = x; pages.append(p); });
     q.pictures.forEach((u, i) => { const img = document.createElement('img'); img.src = u; img.alt = `Exam page ${i + 1} of the passage and questions`; img.loading = 'lazy'; pages.append(img); });
     $<HTMLDetailsElement>('oe-passage').open = at === 0; // open for the first question of the passage, folded after
+    if (at > 0) $('oe-meta').scrollIntoView({ block: 'start' }); // the folded pages above: bring the new question up
     const box = $<HTMLTextAreaElement>('oe-box');
     box.value = draftFor(kv.get(DRAFT_KEY), owner, q.id, Date.now());
     started = Date.now();

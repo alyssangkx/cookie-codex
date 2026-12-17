@@ -52,14 +52,20 @@ def unfit(key, stem):
 def apply_repair(stem, r, fix):
     """A checked repair (repairs.jsonl: a writer fixed it from the pages, a separate checker passed it) replaces the
     question, key, marks, points and lines; a multiple-choice item's options go under its question. Version + 1, so the
-    parent page can say the checklist changed."""
+    parent page can say the checklist changed. -> (stem, rubric, why-held or None). A repair made against another
+    version or key of the rubric (rubrics.jsonl changed since) is stale: the item is held, never sent half-repaired."""
     if not fix:
-        return stem, r
+        return stem, r, None
+    need = ('question', 'key', 'marks', 'points', 'child_lines', 'base_version', 'base_key')
+    if any(k not in fix for k in need):
+        return stem, r, 'repair line incomplete'
+    if fix['base_version'] != r['version'] or fix['base_key'] != r['key_text']:
+        return stem, r, 'stale repair (the rubric changed after it was checked)'
+    if len(fix['points']) != len(fix['child_lines']) or sum(x['marks'] for x in fix['points']) != fix['marks']:
+        return stem, r, 'repair points do not match its lines or marks'
     q = fix['question'].strip() + ('\n' + '\n'.join(o.strip() for o in fix['options']) if fix.get('options') else '')
-    assert len(fix['points']) == len(fix['child_lines']) and sum(x['marks'] for x in fix['points']) == fix['marks'], fix['id']
-    return q, {**r, 'key_text': fix['key'], 'points': fix['points'], 'child_lines': fix['child_lines'], 'marks': fix['marks'],
-               'version': r['version'] + 1}
-
+    return q, {**r, 'key_text': fix['key'].strip(), 'points': fix['points'], 'child_lines': fix['child_lines'],
+               'marks': fix['marks'], 'version': r['version'] + 1}, None
 
 def rows(lang):
     """(pp_items rows, oe_rubrics rows, pages to send {bucket path: source jpg}) for the approved, clean rubrics."""
@@ -74,8 +80,8 @@ def rows(lang):
         if not q or not r.get('approved') or r.get('garbled') or not r.get('passage_found'):
             continue
         rec = recs.get(r['qid'], {})
-        stem, r = apply_repair(R.seen_question(q, rec) or q['question'], r, fixes.get(r['qid']))
-        if (why := unfit(r['key_text'], stem)):
+        stem, r, held = apply_repair(R.seen_question(q, rec) or q['question'], r, fixes.get(r['qid']))
+        if (why := held or unfit(r['key_text'], stem)):
             print(f"held back {q['id']} ({q['src']}): {why}")
             continue
         figs = []
@@ -175,9 +181,17 @@ def selftest():
     assert unfit('2', '哪一项是对的？') and unfit('(3)', 'x') and not unfit('1、他想帮忙。2、他很懂事。', 'x') and not unfit('3 天', 'x') and not unfit('12点', 'x')
     assert unfit('因为……', '(爸爸的反应是什么？) 爸爸的反应是什么？') and not unfit('因为……', '爸爸的反应是什么？')
     pts = [{'id': 'p1', 'marks': 2, 'idea': 'x', 'accept': [], 'reject': []}]
-    s, r = apply_repair('旧', {'qid': 'pp-1', 'key_text': '2', 'version': 1}, {'id': 'pp-1', 'question': '目的是什么？',
-                        'options': ['(1) 甲', '(2) 乙'], 'key': '(2) 乙', 'marks': 2, 'points': pts, 'child_lines': ['选出目的']})
-    assert s == '目的是什么？\n(1) 甲\n(2) 乙' and r['key_text'] == '(2) 乙' and r['version'] == 2 and not unfit(r['key_text'], s)
+    base = {'qid': 'pp-1', 'key_text': '2', 'version': 1}
+    fix = {'id': 'pp-1', 'question': '目的是什么？', 'options': ['(1) 甲', '(2) 乙'], 'key': '(2) 乙 \n', 'marks': 2, 'points': pts,
+           'child_lines': ['选出目的'], 'base_version': 1, 'base_key': '2'}
+    s, r, held = apply_repair('旧', base, fix)
+    assert s == '目的是什么？\n(1) 甲\n(2) 乙' and r['key_text'] == '(2) 乙' and r['version'] == 2 and not held and not unfit(r['key_text'], s)
+    assert apply_repair('旧', base, None) == ('旧', base, None)  # no repair: unchanged
+    assert apply_repair('旧', {**base, 'version': 2}, fix)[2].startswith('stale')  # rubric rebuilt since the repair
+    assert apply_repair('旧', base, {**fix, 'marks': 3})[2].startswith('repair points')  # marks do not add up: held
+    assert apply_repair('旧', base, {k: v for k, v in fix.items() if k != 'child_lines'})[2] == 'repair line incomplete'
+    s2, r2, _ = apply_repair('旧', base, {**fix, 'key': '2', 'options': None})
+    assert unfit(r2['key_text'], s2)  # a repair that leaves a bare option number is still held back
     print('selftest ok')
 
 
