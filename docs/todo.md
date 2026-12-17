@@ -180,6 +180,10 @@ Chinese. Baseline 21 Nov (scanned cleanly / with key / blind agrees): Science 7,
 
 ## Question banks (content)
 
+- [x] "Report a problem" triage (17 Dec 2026, owner read the notes OK): 34 reports (33 Test Player, 1 child), 15 open. Fixed: pp-e6197e5902 and pp-87af45c055 get full option texts (their option table with column headings sits in the picture, the buttons showed one column); 14 marked resolved (fixed earlier, held, or key right). No live question carries raw `\frac`.
+- [ ] Report #6 (pp-0909f7367a, sci-2018-032 Q1): re-crop the picture to drop the stray question-text lines at its top and bottom (owner uploads).
+- [ ] Fault class from the triage, make it a check: a Science past-paper MCQ whose options are a table's rows (two columns, headings in the picture) loses its headings in the buttons; WARN when an option set looks like "A, B" pairs or contains a bare "None" cell.
+
 - [x] 阅读理解二 go-live steps 1-2 (17 Dec 2026): 371 approved checklists uploaded (Test Player only); privacy notice v2, re-consent on the parent page, migration 019 applied. Left before children: owner sets oe_counts `_live: true` and the Chinese page label; 3 version-1 families are asked on their parent page.
 
 - [x] 19 released cookies added (Rajapendra Cookie of Mortality is the wiki's new name for Rajapendra Cookie: merged into the old slug, 17 Dec 2026) (owner, 17 Dec 2026): Rajapendra, Lychee Dragon, Rambutan, Jax, Pomni, Bouchéael, Traffic Candy, Doughael, the 5 Digital Circus guests (new rarity `guest`, dealt and priced as special) and the 7 BTS cookies; portraits saved by hand from the wiki (scripts blocked by Cloudflare); every reward re-dealt (earned cards stay; cleared tiers show what they gave). Cream Stew Cookie when released.
