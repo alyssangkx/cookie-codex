@@ -151,7 +151,9 @@ const tiers = (['b', 'i', 'c'] as const).map((k, n) => {
 
 <script>
   import { load, tierState, triesUsedUp, attemptsLeft, dayBlock, blockMessage, minutesFor, actualReward, liveMastered, poolProgress,
-    slotCard, isDue, milestoneAt, MIN_POOL, TIERS, TIER_NAME, MILESTONE_NAME, type Tier } from '../../../lib/store';
+    slotCard, isDue, milestoneAt, MIN_POOL, TIERS, TIER_NAME, MILESTONE_NAME, isUnlimited, type Tier } from '../../../lib/store';
+  import { openVisible } from '../../../lib/open';
+  import oeCountsH from '../../../data/oe_counts.json';
   import { sectionBoxes, sectionStarted, finishLine, previewSlots, nextGoal, goalFlags, tierFlags, trailFill, nextTier, retestNote, triesNote, tierBelow, rarityLabel, TICK_SVG } from '../../../lib/section';
   import { esc } from '../../../lib/boldans';
   import { toEconomy, type EconomyData } from '../../../lib/crumbs';
@@ -350,8 +352,9 @@ const tiers = (['b', 'i', 'c'] as const).map((k, n) => {
     }
     // the hero: the tier to train next, its mastery, Start and its card
     const heroReward = $('c-reward');
+    // decided here, not from the entry's hidden flag: the script that shows the entry may run after this one
     const oeEntry = document.getElementById('oe-entry'); // rendered only on a section with written answers
-    if (!heroTier && oeEntry && !oeEntry.hidden) {
+    if (!heroTier && oeEntry && openVisible(oeCountsH as Record<string, unknown>, oeEntry.dataset.sub!, isUnlimited())) {
       // a written-answer section with no playable tier: its entry above is the way in, so no empty quiz box or tier cards
       for (const el of [$('c-hero'), ...root.querySelectorAll<HTMLElement>('.tiers-h, .tiers, details.how')]) el.hidden = true;
     } else if (!heroTier) {
