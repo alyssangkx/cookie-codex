@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
         if (!consent) throw new Error('missing configuration'); // fail closed: never record a notice that does not exist
         // the current notice, or the one before it for a page loaded just before a notice change (the family is then asked
         // again on the parent page, and migration 019 holds written answers until it agrees); the version stored is the one shown
-        const prev = String(Number(consent) - 1);
+        const prev = /^\d+$/.test(consent) && Number(consent) > 1 ? String(Number(consent) - 1) : null; // never a notice '0'
         if (typeof body.consent_version !== 'string' || (body.consent_version !== consent && body.consent_version !== prev)) {
           throw new Refuse(400, 'consent_required');
         }
@@ -172,10 +172,10 @@ Deno.serve(async (req) => {
         const r = await svc.from('profiles').select('id, name, pin_set_at, created_at, deleted_at').eq('parent_id', caller.id).eq('role', 'child').order('created_at');
         if (r.error) throw r.error;
         const f = await family();
-        // the parent page asks again when the notice changed ('owner' is the owner's household)
-        // as the database decides (migration 019 refuses written answers on '1'), and any older notice than the current one
+        // the parent page asks again when the family agreed to an older notice than the current one ('owner' is the owner's
+        // household); go-live sets the secret before the site and migration 019, so this matches what the database allows
         const want = Deno.env.get('CONSENT_VERSION');
-        const consent_needed = f.consent_version === '1' || (!!want && f.consent_version !== 'owner' && f.consent_version !== want);
+        const consent_needed = !!want && f.consent_version !== 'owner' && f.consent_version !== want;
         return json({ deleted_at: f.deleted_at, children: r.data, consent_needed });
       }
       case 'consent': { // the parent agreed to the current notice on the parent page

@@ -10,7 +10,7 @@
 --
 -- Notice version 1 (sign-up until 17 Dec 2026) did not mention typed answers. A family still on '1' keeps everything else,
 -- but no written answer of its children is stored until the parent agrees again on the parent page (parent-api 'consent'
--- sets families.consent_version to the current version). 'owner' (the owner's household) and every later version pass.
+-- sets families.consent_version to the current version). 'owner' (the owner's household) and version 2 or later pass.
 --   * private.oe_consented(child): the child's family has agreed to a notice that covers written answers.
 --   * public.oe_allowed(): the same for the signed-in child, so the pages can say why instead of failing on hand-in.
 --   * a trigger on oe_answers refuses the insert otherwise, so no write path can skip the check.
@@ -20,7 +20,9 @@ begin;
 create function private.oe_consented(p_child uuid)
 returns boolean
 language sql stable security definer set search_path = '' as $$
-  select coalesce((select f.consent_version <> '1' and f.deleted_at is null
+  -- an allowlist: the owner's household, or a numbered notice from version 2 on (anything else, '1' or unknown, is refused)
+  select coalesce((select (f.consent_version = 'owner' or (f.consent_version ~ '^[0-9]{1,4}$' and f.consent_version::int >= 2))
+                          and f.deleted_at is null
                      from public.profiles p join public.families f on f.parent_id = p.parent_id
                     where p.id = p_child and p.deleted_at is null), false)
 $$;
@@ -45,7 +47,12 @@ begin
 end $$;
 revoke execute on function private.oe_answers_consent() from public, anon, authenticated;
 
-create trigger oe_answers_consent before insert on public.oe_answers
+-- insert or update: a new answer and a change of its ticks (oe_ticks) both need the agreement
+create trigger oe_answers_consent before insert or update on public.oe_answers
   for each row execute function private.oe_answers_consent();
+
+-- answers a not-yet-agreed family stored between 017 and this migration go (none on 17 Dec 2026: kept only on agreement)
+delete from public.oe_answers a
+ where not private.oe_consented(a.child);
 
 commit;

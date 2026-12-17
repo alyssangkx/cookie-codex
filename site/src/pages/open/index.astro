@@ -137,7 +137,8 @@ const data = JSON.stringify({ counts, names }).replace(/</g, '\\u003c');
     if (error) {
       $<HTMLButtonElement>('oe-hand').disabled = false;
       return status(error.code === '53400' ? 'That is all the answers for today. Come back tomorrow.'
-        : error.code === 'P0002' ? 'This question has been taken out. Skip to the next one.' : "Couldn't hand it in. Check the connection and try again.");
+        : error.code === 'P0002' ? 'This question has been taken out. Skip to the next one.'
+        : error.code === '42501' && /consent/.test(error.message ?? '') ? CONSENT_NOTE : "Couldn't hand it in. Check the connection and try again.");
     }
     const fb = toFeedback(data);
     logTime(); kv.del(DRAFT_KEY); handedIn++; // the answer is saved either way

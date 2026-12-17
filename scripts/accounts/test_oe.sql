@@ -12,6 +12,14 @@ begin
   begin execute q; exception when others then raise notice 'ok  % (%)', what, sqlerrm; return; end;
   raise exception 'FAIL: % (no error)', what;
 end $$;
+create function pg_temp.fails_with(q text, msg text, what text) returns void language plpgsql as $$
+begin
+  begin execute q; exception when others then
+    if sqlerrm <> msg then raise exception 'FAIL: % (wrong error: %)', what, sqlerrm; end if;
+    raise notice 'ok  % (%)', what, sqlerrm; return;
+  end;
+  raise exception 'FAIL: % (no error)', what;
+end $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 
 -- two families: parent A with children A1, A2; parent B with child B1
@@ -21,7 +29,7 @@ insert into auth.users (id, email) values
   ('e0e0e0e0-0000-0000-0000-0000000000a2', 'child-oea2@children.invalid'),
   ('e0e0e0e0-0000-0000-0000-0000000000b1', 'child-oeb1@children.invalid');
 insert into public.families (parent_id, consent_version) values
-  ('e0e0e0e0-0000-0000-0000-0000000000a0', 'test'), ('e0e0e0e0-0000-0000-0000-0000000000b0', 'test');
+  ('e0e0e0e0-0000-0000-0000-0000000000a0', '2'), ('e0e0e0e0-0000-0000-0000-0000000000b0', '2');
 insert into public.profiles (id, parent_id, name, role) values
   ('e0e0e0e0-0000-0000-0000-0000000000a1', 'e0e0e0e0-0000-0000-0000-0000000000a0', 'Oekida', 'child'),
   ('e0e0e0e0-0000-0000-0000-0000000000a2', 'e0e0e0e0-0000-0000-0000-0000000000a0', 'Oekidb', 'child'),
@@ -246,20 +254,23 @@ update public.families set consent_version = '1' where parent_id = 'e0e0e0e0-000
 set role authenticated;
 select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000b1');
 select pg_temp.ok((select public.oe_allowed() = false), 'oe_allowed is false on notice version 1');
-select pg_temp.fails($$select public.oe_submit('pp-e0e0000001', '没有同意')$$, 'no answer stored on notice version 1');
+select pg_temp.fails_with($$select public.oe_submit('pp-e0e0000001', '没有同意')$$, 'consent needed', 'no answer stored on notice version 1');
 select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000a2');
 select pg_temp.ok((select public.oe_allowed()), 'oe_allowed is true on a later notice');
 reset role;
 select pg_temp.ok((select count(*) = 0 from public.oe_answers where answer = '没有同意'), 'the refused answer left no row');
-update public.families set consent_version = '2' where parent_id = 'e0e0e0e0-0000-0000-0000-0000000000b0';
+select pg_temp.ok((select count(*) > 0 from public.oe_answers where child = 'e0e0e0e0-0000-0000-0000-0000000000a1'), 'a1 has answers to tick');
+update public.families set consent_version = '1' where parent_id = 'e0e0e0e0-0000-0000-0000-0000000000a0';
+select pg_temp.fails_with($$update public.oe_answers set self_ticks = '["p1"]' where child = 'e0e0e0e0-0000-0000-0000-0000000000a1'$$, 'consent needed', 'ticks cannot change on notice version 1');
+update public.families set consent_version = 'test' where parent_id = 'e0e0e0e0-0000-0000-0000-0000000000a0';
+select pg_temp.ok((select not private.oe_consented('e0e0e0e0-0000-0000-0000-0000000000a1')), 'an unknown notice value is not agreement');
+update public.families set consent_version = '2' where parent_id in ('e0e0e0e0-0000-0000-0000-0000000000a0', 'e0e0e0e0-0000-0000-0000-0000000000b0');
 set role authenticated;
 select pg_temp.as_user('e0e0e0e0-0000-0000-0000-0000000000b1');
 select pg_temp.ok((select public.oe_allowed()), 'agreeing again (version 2) allows answers');
 select pg_temp.fails($$select private.oe_consented('e0e0e0e0-0000-0000-0000-0000000000a1')$$, 'a child cannot call the private check');
 reset role;
 select pg_temp.ok((select not has_function_privilege('authenticated', 'private.oe_consented(uuid)', 'execute')), 'the private check is not granted to children');
-set role authenticated;
-reset role;
 
 -- ---- deleting a child
 update public.profiles set deleted_at = now() where id = 'e0e0e0e0-0000-0000-0000-0000000000a1';

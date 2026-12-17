@@ -933,7 +933,11 @@ const data = {
       $('fam-consent-err').textContent = '';
       await working($<HTMLButtonElement>('fam-consent-ok'), 'Saving…', async () => {
         try { await callParentApi({ action: 'consent', consent_version: CONSENT_VERSION }); }
-        catch (err) { famFail(err); $('fam-consent-err').textContent = 'That did not save. Reload the page and try again.'; return; }
+        catch (err) {
+          const code = err instanceof Error ? err.message : '';
+          if (code === 'mfa_required' || code === 'unauthorized') { location.href = '/grownups/'; return; }
+          $('fam-consent-err').textContent = 'That did not save. Reload the page and try again.'; return;
+        }
         $('fam-consent').hidden = true;
         await refreshFamily().catch(() => { $('fam-consent-err').textContent = 'Saved. Reload the page to see your family.'; });
       });
