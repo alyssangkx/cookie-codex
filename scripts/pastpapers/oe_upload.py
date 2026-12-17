@@ -49,18 +49,32 @@ def unfit(key, stem):
     return None
 
 
+def apply_repair(stem, r, fix):
+    """A checked repair (repairs.jsonl: a writer fixed it from the pages, a separate checker passed it) replaces the
+    question, key, marks, points and lines; a multiple-choice item's options go under its question. Version + 1, so the
+    parent page can say the checklist changed."""
+    if not fix:
+        return stem, r
+    q = fix['question'].strip() + ('\n' + '\n'.join(o.strip() for o in fix['options']) if fix.get('options') else '')
+    assert len(fix['points']) == len(fix['child_lines']) and sum(x['marks'] for x in fix['points']) == fix['marks'], fix['id']
+    return q, {**r, 'key_text': fix['key'], 'points': fix['points'], 'child_lines': fix['child_lines'], 'marks': fix['marks'],
+               'version': r['version'] + 1}
+
+
 def rows(lang):
     """(pp_items rows, oe_rubrics rows, pages to send {bucket path: source jpg}) for the approved, clean rubrics."""
     subject, section = SECTION[lang]
     qs = {q['id']: q for q in R.questions(lang)}
     recs = R.written(lang)
+    rp = R.WORK / lang / 'repairs.jsonl'
+    fixes = {x['id']: x for x in R.jl(rp)} if rp.exists() else {}
     items, rubs, pages = [], [], {}
     for r in R.jl(R.WORK / lang / 'rubrics.jsonl'):
         q = qs.get(r['qid'])
         if not q or not r.get('approved') or r.get('garbled') or not r.get('passage_found'):
             continue
         rec = recs.get(r['qid'], {})
-        stem = R.seen_question(q, rec) or q['question']
+        stem, r = apply_repair(R.seen_question(q, rec) or q['question'], r, fixes.get(r['qid']))
         if (why := unfit(r['key_text'], stem)):
             print(f"held back {q['id']} ({q['src']}): {why}")
             continue
@@ -160,6 +174,10 @@ def selftest():
     assert clean_stem('作者为什么哭了？') == '作者为什么哭了？'
     assert unfit('2', '哪一项是对的？') and unfit('(3)', 'x') and not unfit('1、他想帮忙。2、他很懂事。', 'x') and not unfit('3 天', 'x') and not unfit('12点', 'x')
     assert unfit('因为……', '(爸爸的反应是什么？) 爸爸的反应是什么？') and not unfit('因为……', '爸爸的反应是什么？')
+    pts = [{'id': 'p1', 'marks': 2, 'idea': 'x', 'accept': [], 'reject': []}]
+    s, r = apply_repair('旧', {'qid': 'pp-1', 'key_text': '2', 'version': 1}, {'id': 'pp-1', 'question': '目的是什么？',
+                        'options': ['(1) 甲', '(2) 乙'], 'key': '(2) 乙', 'marks': 2, 'points': pts, 'child_lines': ['选出目的']})
+    assert s == '目的是什么？\n(1) 甲\n(2) 乙' and r['key_text'] == '(2) 乙' and r['version'] == 2 and not unfit(r['key_text'], s)
     print('selftest ok')
 
 
