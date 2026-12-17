@@ -90,7 +90,7 @@ type Card = SaveV1['cards'][string];
 type Save = WithCrumbs & { cards: Record<string, Card> };
 
 /** Shop prices; a rarity not listed here is not for sale. */
-export const PRICE: Record<string, number> = { common: 30, rare: 60, special: 120, epic: 120 };
+export const PRICE: Record<string, number> = { common: 30, rare: 60, special: 120, guest: 120, epic: 120 }; // guest (collaboration cookies, 17 Dec 2026) as special
 export const MAX_STARS = 5;
 export const SHOP_ACC = 50; // card power starts here for a bought card (power reflects retention; nothing was learnt to earn it)
 export const priceOf = (eco: Economy, slug: string): number | undefined => PRICE[eco.rarityOf(slug) ?? ''];

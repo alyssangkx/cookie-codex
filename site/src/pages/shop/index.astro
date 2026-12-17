@@ -7,7 +7,7 @@ import { cookies, rarityLabel } from '../../lib/data';
 import { economyData } from '../../lib/train';
 import { PRICE, EARN_RULE, MAX_STARS, LEGENDARY_MIN_QUESTIONS, LEGENDARY_MIN_TOPICS } from '../../lib/crumbs';
 
-const FOR_SALE = ['common', 'rare', 'special', 'epic'];
+const FOR_SALE = ['common', 'rare', 'special', 'guest', 'epic'];
 const EARN_ONLY = ['super-epic', 'legendary', 'beast', 'dragon', 'witch', 'ancient'];
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 const sale = FOR_SALE.map((r) => ({ rarity: r, price: PRICE[r], list: cookies.filter((c) => c.rarity === r).sort(byName) }));

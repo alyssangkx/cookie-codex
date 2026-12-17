@@ -735,7 +735,7 @@
     "topicName": "句子的认识和运用 (Sentences and usage)",
     "home": 6,
     "i": 5,
-    "capstone": false
+    "capstone": true
    },
    {
     "id": "chi-cloze-mcq",
@@ -743,7 +743,7 @@
     "topic": "chi-cloze",
     "topicName": "短文填空 (Cloze passage)",
     "home": 6,
-    "i": 7,
+    "i": 6,
     "capstone": true
    },
    {
@@ -752,7 +752,7 @@
     "topic": "chi-dialogue",
     "topicName": "完成对话 (Complete the dialogue)",
     "home": 6,
-    "i": 8,
+    "i": 7,
     "capstone": true
    },
    {
@@ -761,7 +761,7 @@
     "topic": "chi-yuedu-mcq",
     "topicName": "阅读理解一 (Comprehension 1, MCQ)",
     "home": 6,
-    "i": 9,
+    "i": 8,
     "capstone": true
    },
    {
@@ -770,702 +770,702 @@
     "topic": "chi-yuedu-open",
     "topicName": "阅读理解二 (Comprehension 2, open-ended)",
     "home": 6,
-    "i": 10,
+    "i": 9,
     "capstone": true
    }
   ]
  },
  "slots": {
   "math-geometry-2d-shapes|b": {
-   "slug": "muscle-cookie",
+   "slug": "wizard-cookie",
    "dup": false
   },
   "math-fractions-equivalent-fractions-and-simplest-form|b": {
-   "slug": "beet-cookie",
+   "slug": "ninja-cookie",
    "dup": false
   },
   "math-money-money|b": {
-   "slug": "strawberry-cookie",
+   "slug": "muscle-cookie",
    "dup": false
   },
   "math-measurement-length-mass-and-volume|b": {
-   "slug": "gingerbrave",
+   "slug": "angel-cookie",
    "dup": false
   },
   "math-measurement-time|b": {
-   "slug": "angel-cookie",
+   "slug": "beet-cookie",
    "dup": false
   },
   "math-geometry-perpendicular-and-parallel-lines|b": {
-   "slug": "ninja-cookie",
+   "slug": "gingerbrave",
    "dup": false
   },
   "math-whole-numbers-factors-and-multiples|b": {
-   "slug": "wizard-cookie",
+   "slug": "strawberry-cookie",
    "dup": false
   },
   "math-fractions-fraction-of-a-whole-and-of-a-set|b": {
-   "slug": "gingerbrave",
+   "slug": "strawberry-cookie",
    "dup": true
   },
   "math-fractions-mixed-numbers-and-improper-fractions|b": {
-   "slug": "rebel-cookie",
-   "dup": false
-  },
-  "math-decimals-decimal-notation-and-comparison|b": {
-   "slug": "wizard-cookie",
-   "dup": true
-  },
-  "math-area-and-volume-area-and-perimeter|b": {
-   "slug": "cloud-haetae-cookie",
-   "dup": false
-  },
-  "math-geometry-3d-shapes-and-nets|b": {
-   "slug": "ninja-cookie",
-   "dup": true
-  },
-  "math-geometry-rectangle-and-square|b": {
-   "slug": "fettuccine-cookie",
-   "dup": false
-  },
-  "math-geometry-line-symmetry|b": {
-   "slug": "angel-cookie",
-   "dup": true
-  },
-  "math-data-representation-and-interpretation-picture-graphs-bar-graphs-tables-line-graphs-and-pie-charts|b": {
-   "slug": "green-tea-mousse-cookie",
-   "dup": false
-  },
-  "math-whole-numbers-numbers-up-to-100-1000-10-000-100-000-and-10-million|b": {
-   "slug": "beet-cookie",
-   "dup": true
-  },
-  "math-whole-numbers-addition-subtraction-multiplication-and-division|b": {
-   "slug": "licorice-cookie",
-   "dup": false
-  },
-  "math-fractions-addition-and-subtraction-of-fractions|b": {
-   "slug": "fettuccine-cookie",
-   "dup": true
-  },
-  "math-fractions-fraction-and-division|b": {
-   "slug": "tea-knight-cookie",
-   "dup": false
-  },
-  "math-decimals-four-operations-with-decimals|b": {
-   "slug": "matcha-cookie",
-   "dup": false
-  },
-  "math-rate-rate|b": {
-   "slug": "angel-cookie",
-   "dup": true
-  },
-  "math-area-and-volume-area-of-triangle|b": {
-   "slug": "golden-osmanthus-cookie",
-   "dup": false
-  },
-  "math-geometry-angles|b": {
-   "slug": "rebel-cookie",
-   "dup": true
-  },
-  "math-fractions-multiplication-and-division-of-fractions|b": {
-   "slug": "prophet-cookie",
-   "dup": false
-  },
-  "math-percentage-percentage|b": {
-   "slug": "strawberry-cookie",
-   "dup": true
-  },
-  "math-ratio-ratio|b": {
-   "slug": "wedding-cake-cookie",
-   "dup": false
-  },
-  "math-algebra-algebra|b": {
-   "slug": "wizard-cookie",
-   "dup": true
-  },
-  "math-area-and-volume-volume-of-cube-and-cuboid|b": {
-   "slug": "glinda-cookie",
-   "dup": false
-  },
-  "math-area-and-volume-area-and-circumference-of-circle|b": {
-   "slug": "strawberry-cookie",
-   "dup": true
-  },
-  "math-geometry-triangles-parallelogram-rhombus-and-trapezium|b": {
-   "slug": "wildberry-cookie",
-   "dup": false
-  },
-  "math-data-analysis-average-of-a-set-of-data|b": {
-   "slug": "red-velvet-cookie",
-   "dup": false
-  },
-  "math-geometry-2d-shapes|i": {
-   "slug": "mango-cookie",
-   "dup": false
-  },
-  "math-fractions-equivalent-fractions-and-simplest-form|i": {
-   "slug": "caramel-arrow-cookie",
-   "dup": false
-  },
-  "math-money-money|i": {
-   "slug": "orange-cookie",
-   "dup": false
-  },
-  "math-measurement-length-mass-and-volume|i": {
-   "slug": "mala-sauce-cookie",
-   "dup": false
-  },
-  "math-measurement-time|i": {
-   "slug": "space-doughnut",
-   "dup": false
-  },
-  "math-geometry-perpendicular-and-parallel-lines|i": {
-   "slug": "madeleine-cookie",
-   "dup": false
-  },
-  "math-whole-numbers-factors-and-multiples|i": {
-   "slug": "royal-margarine-cookie",
-   "dup": false
-  },
-  "math-fractions-fraction-of-a-whole-and-of-a-set|i": {
-   "slug": "space-doughnut",
-   "dup": true
-  },
-  "math-fractions-mixed-numbers-and-improper-fractions|i": {
-   "slug": "carrot-cookie",
-   "dup": false
-  },
-  "math-decimals-decimal-notation-and-comparison|i": {
-   "slug": "caramel-arrow-cookie",
-   "dup": true
-  },
-  "math-area-and-volume-area-and-perimeter|i": {
-   "slug": "dark-choco-cookie",
-   "dup": false
-  },
-  "math-geometry-3d-shapes-and-nets|i": {
-   "slug": "chili-pepper-cookie",
-   "dup": false
-  },
-  "math-geometry-rectangle-and-square|i": {
-   "slug": "mango-cookie",
-   "dup": true
-  },
-  "math-geometry-line-symmetry|i": {
-   "slug": "sparkling-cookie",
-   "dup": false
-  },
-  "math-data-representation-and-interpretation-picture-graphs-bar-graphs-tables-line-graphs-and-pie-charts|i": {
-   "slug": "ash-salt-cookie",
-   "dup": false
-  },
-  "math-whole-numbers-numbers-up-to-100-1000-10-000-100-000-and-10-million|i": {
-   "slug": "orange-cookie",
-   "dup": true
-  },
-  "math-whole-numbers-addition-subtraction-multiplication-and-division|i": {
-   "slug": "latte-cookie",
-   "dup": false
-  },
-  "math-fractions-addition-and-subtraction-of-fractions|i": {
-   "slug": "orange-cookie",
-   "dup": true
-  },
-  "math-fractions-fraction-and-division|i": {
-   "slug": "cherry-blossom-cookie",
-   "dup": false
-  },
-  "math-decimals-four-operations-with-decimals|i": {
-   "slug": "mint-choco-cookie",
-   "dup": false
-  },
-  "math-rate-rate|i": {
-   "slug": "mint-choco-cookie",
-   "dup": true
-  },
-  "math-area-and-volume-area-of-triangle|i": {
-   "slug": "butter-roll-cookie",
-   "dup": false
-  },
-  "math-geometry-angles|i": {
-   "slug": "gumball-cookie",
-   "dup": false
-  },
-  "math-fractions-multiplication-and-division-of-fractions|i": {
-   "slug": "cherry-blossom-cookie",
-   "dup": true
-  },
-  "math-percentage-percentage|i": {
-   "slug": "black-sapphire-cookie",
-   "dup": false
-  },
-  "math-ratio-ratio|i": {
-   "slug": "black-sapphire-cookie",
-   "dup": true
-  },
-  "math-algebra-algebra|i": {
-   "slug": "pumpkin-pie-cookie",
-   "dup": false
-  },
-  "math-area-and-volume-volume-of-cube-and-cuboid|i": {
-   "slug": "alchemist-cookie",
-   "dup": false
-  },
-  "math-area-and-volume-area-and-circumference-of-circle|i": {
-   "slug": "caramel-arrow-cookie",
-   "dup": true
-  },
-  "math-geometry-triangles-parallelogram-rhombus-and-trapezium|i": {
-   "slug": "knight-cookie",
-   "dup": false
-  },
-  "math-data-analysis-average-of-a-set-of-data|i": {
-   "slug": "grapefruit-cookie",
-   "dup": false
-  },
-  "math-geometry-2d-shapes|c": {
-   "slug": "parfait-cookie",
-   "dup": false
-  },
-  "math-fractions-equivalent-fractions-and-simplest-form|c": {
-   "slug": "chess-choco-cookie",
-   "dup": false
-  },
-  "math-money-money|c": {
-   "slug": "sugar-swan-cookie",
-   "dup": false
-  },
-  "math-measurement-length-mass-and-volume|c": {
-   "slug": "mozzarella-cookie",
-   "dup": false
-  },
-  "math-measurement-time|c": {
-   "slug": "capsaicin-cookie",
-   "dup": false
-  },
-  "math-geometry-perpendicular-and-parallel-lines|c": {
-   "slug": "pavlova-cookie",
-   "dup": false
-  },
-  "math-whole-numbers-factors-and-multiples|c": {
-   "slug": "caramel-choux-cookie",
-   "dup": false
-  },
-  "math-fractions-fraction-of-a-whole-and-of-a-set|c": {
-   "slug": "parfait-cookie",
-   "dup": true
-  },
-  "math-fractions-mixed-numbers-and-improper-fractions|c": {
-   "slug": "pavlova-cookie",
-   "dup": true
-  },
-  "math-decimals-decimal-notation-and-comparison|c": {
-   "slug": "strawberry-crepe-cookie",
-   "dup": false
-  },
-  "math-area-and-volume-area-and-perimeter|c": {
-   "slug": "pavlova-cookie",
-   "dup": true
-  },
-  "math-geometry-3d-shapes-and-nets|c": {
-   "slug": "olive-cookie",
-   "dup": false
-  },
-  "math-geometry-rectangle-and-square|c": {
-   "slug": "strawberry-crepe-cookie",
-   "dup": true
-  },
-  "math-geometry-line-symmetry|c": {
-   "slug": "mozzarella-cookie",
-   "dup": true
-  },
-  "math-data-representation-and-interpretation-picture-graphs-bar-graphs-tables-line-graphs-and-pie-charts|c": {
-   "slug": "sherbet-cookie",
-   "dup": false
-  },
-  "math-whole-numbers-numbers-up-to-100-1000-10-000-100-000-and-10-million|c": {
-   "slug": "chess-choco-cookie",
-   "dup": true
-  },
-  "math-whole-numbers-addition-subtraction-multiplication-and-division|c": {
-   "slug": "time-shadow-cookie",
-   "dup": false
-  },
-  "math-fractions-addition-and-subtraction-of-fractions|c": {
-   "slug": "sugar-swan-cookie",
-   "dup": true
-  },
-  "math-fractions-fraction-and-division|c": {
-   "slug": "pastry-cookie",
-   "dup": false
-  },
-  "math-decimals-four-operations-with-decimals|c": {
-   "slug": "strawberry-crepe-cookie",
-   "dup": true
-  },
-  "math-rate-rate|c": {
-   "slug": "sugar-swan-cookie",
-   "dup": true
-  },
-  "math-area-and-volume-area-of-triangle|c": {
-   "slug": "pinecone-cookie",
-   "dup": false
-  },
-  "math-geometry-angles|c": {
-   "slug": "chess-choco-cookie",
-   "dup": true
-  },
-  "math-fractions-multiplication-and-division-of-fractions|c": {
-   "slug": "crimson-coral-cookie",
-   "dup": false
-  },
-  "math-percentage-percentage|c": {
-   "slug": "olive-cookie",
-   "dup": true
-  },
-  "math-ratio-ratio|c": {
-   "slug": "sugar-swan-cookie",
-   "dup": true
-  },
-  "math-algebra-algebra|c": {
-   "slug": "frost-queen-cookie",
-   "dup": false
-  },
-  "math-area-and-volume-volume-of-cube-and-cuboid|c": {
-   "slug": "frost-queen-cookie",
-   "dup": true
-  },
-  "math-area-and-volume-area-and-circumference-of-circle|c": {
-   "slug": "shining-glitter-cookie",
-   "dup": false
-  },
-  "math-geometry-triangles-parallelogram-rhombus-and-trapezium|c": {
-   "slug": "capsaicin-cookie",
-   "dup": true
-  },
-  "math-data-analysis-average-of-a-set-of-data|c": {
-   "slug": "camellia-cookie",
-   "dup": false
-  },
-  "sci-cycles-life-cycles-compare|b": {
-   "slug": "frilled-jellyfish-cookie",
-   "dup": false
-  },
-  "sci-systems-plant-parts-fn|b": {
    "slug": "mercurial-knight-cookie",
    "dup": false
   },
-  "sci-energy-heat-temp|b": {
-   "slug": "cream-ferret-cookie",
+  "math-decimals-decimal-notation-and-comparison|b": {
+   "slug": "jax-cookie",
    "dup": false
   },
-  "sci-energy-heat-effects|b": {
-   "slug": "seltzer-cookie",
+  "math-area-and-volume-area-and-perimeter|b": {
+   "slug": "zooble-cookie",
    "dup": false
   },
-  "sci-cycles-repro-plants|b": {
-   "slug": "linzer-cookie",
+  "math-geometry-3d-shapes-and-nets|b": {
+   "slug": "strawberry-cookie",
+   "dup": true
+  },
+  "math-geometry-rectangle-and-square|b": {
+   "slug": "cherry-blossom-cookie",
    "dup": false
   },
-  "sci-cycles-water-states|b": {
-   "slug": "jagae-cookie",
+  "math-geometry-line-symmetry|b": {
+   "slug": "fettuccine-cookie",
    "dup": false
   },
-  "sci-cycles-water-evaporation|b": {
+  "math-data-representation-and-interpretation-picture-graphs-bar-graphs-tables-line-graphs-and-pie-charts|b": {
+   "slug": "cotton-cookie",
+   "dup": false
+  },
+  "math-whole-numbers-numbers-up-to-100-1000-10-000-100-000-and-10-million|b": {
+   "slug": "gangle-cookie",
+   "dup": false
+  },
+  "math-whole-numbers-addition-subtraction-multiplication-and-division|b": {
+   "slug": "wizard-cookie",
+   "dup": true
+  },
+  "math-fractions-addition-and-subtraction-of-fractions|b": {
    "slug": "cream-unicorn-cookie",
    "dup": false
   },
-  "sci-cycles-water-cycle|b": {
-   "slug": "linzer-cookie",
-   "dup": true
-  },
-  "sci-systems-air-gases|b": {
-   "slug": "lilac-cookie",
+  "math-fractions-fraction-and-division|b": {
+   "slug": "wildberry-cookie",
    "dup": false
   },
-  "sci-systems-resp-circ-parts|b": {
-   "slug": "linzer-cookie",
-   "dup": true
-  },
-  "sci-systems-plant-transport-parts|b": {
-   "slug": "lemon-cookie",
-   "dup": false
-  },
-  "sci-systems-circuit|b": {
-   "slug": "seltzer-cookie",
-   "dup": true
-  },
-  "sci-systems-circuit-vars|b": {
-   "slug": "almond-cookie",
-   "dup": false
-  },
-  "sci-interactions-forces-effects|b": {
-   "slug": "cream-unicorn-cookie",
-   "dup": true
-  },
-  "sci-interactions-forces-investigate|b": {
-   "slug": "eclair-cookie",
-   "dup": false
-  },
-  "sci-interactions-env-survival|b": {
-   "slug": "frilled-jellyfish-cookie",
-   "dup": true
-  },
-  "sci-interactions-env-adapt|b": {
-   "slug": "elphaba-cookie",
-   "dup": false
-  },
-  "sci-energy-photo-requirements|b": {
-   "slug": "frilled-jellyfish-cookie",
-   "dup": true
-  },
-  "sci-energy-conv-forms|b": {
-   "slug": "milk-cookie",
-   "dup": false
-  },
-  "sci-diversity-living-characteristics|b": {
-   "slug": "milk-cookie",
-   "dup": true
-  },
-  "sci-diversity-living-classification|b": {
-   "slug": "menthol-cookie",
-   "dup": false
-  },
-  "sci-diversity-materials-properties|b": {
-   "slug": "snapdragon-cookie",
-   "dup": false
-  },
-  "sci-interactions-magnet-props|b": {
+  "math-decimals-four-operations-with-decimals|b": {
    "slug": "jagae-cookie",
+   "dup": false
+  },
+  "math-rate-rate|b": {
+   "slug": "werewolf-cookie",
+   "dup": false
+  },
+  "math-area-and-volume-area-of-triangle|b": {
+   "slug": "ninja-cookie",
    "dup": true
   },
-  "sci-inquiry-predict-hyp|b": {
-   "slug": "pomegranate-cookie",
+  "math-geometry-angles|b": {
+   "slug": "croissant-cookie",
    "dup": false
   },
-  "sci-inquiry-analyse|b": {
-   "slug": "menthol-cookie",
-   "dup": true
-  },
-  "sci-inquiry-communicate|b": {
-   "slug": "carol-cookie",
-   "dup": false
-  },
-  "sci-cycles-matter-states|b": {
-   "slug": "lemon-cookie",
-   "dup": true
-  },
-  "sci-systems-human-overview|b": {
-   "slug": "icicle-yeti",
-   "dup": false
-  },
-  "sci-systems-digestive-parts|b": {
-   "slug": "almond-cookie",
-   "dup": true
-  },
-  "sci-energy-light-seeing|b": {
-   "slug": "nutmeg-tiger-cookie",
-   "dup": false
-  },
-  "sci-cycles-repro-cell|b": {
-   "slug": "eclair-cookie",
-   "dup": true
-  },
-  "sci-cycles-repro-humans|b": {
-   "slug": "tails-cookie",
-   "dup": false
-  },
-  "sci-inquiry-evaluate|b": {
-   "slug": "menthol-cookie",
-   "dup": true
-  },
-  "sci-interactions-env-community|b": {
-   "slug": "creme-brulee-cookie",
-   "dup": false
-  },
-  "sci-energy-photo-respiration|b": {
-   "slug": "marshmallow-bunny-cookie",
-   "dup": false
-  },
-  "sci-cycles-life-cycles-compare|i": {
-   "slug": "street-urchin-cookie",
-   "dup": false
-  },
-  "sci-systems-plant-parts-fn|i": {
-   "slug": "clover-cookie",
-   "dup": false
-  },
-  "sci-energy-heat-temp|i": {
-   "slug": "cream-soda-cookie",
-   "dup": false
-  },
-  "sci-energy-heat-effects|i": {
-   "slug": "salt-cellar-cookie",
-   "dup": false
-  },
-  "sci-cycles-repro-plants|i": {
+  "math-fractions-multiplication-and-division-of-fractions|b": {
    "slug": "espresso-cookie",
    "dup": false
   },
-  "sci-cycles-water-states|i": {
-   "slug": "purple-yam-cookie",
+  "math-percentage-percentage|b": {
+   "slug": "golden-osmanthus-cookie",
    "dup": false
   },
-  "sci-cycles-water-evaporation|i": {
-   "slug": "twizzly-gummy-cookie",
+  "math-ratio-ratio|b": {
+   "slug": "green-tea-mousse-cookie",
    "dup": false
   },
-  "sci-cycles-water-cycle|i": {
-   "slug": "cream-soda-cookie",
+  "math-algebra-algebra|b": {
+   "slug": "cherry-blossom-cookie",
    "dup": true
   },
-  "sci-systems-air-gases|i": {
-   "slug": "onion-cookie",
+  "math-area-and-volume-volume-of-cube-and-cuboid|b": {
+   "slug": "mira-cookie",
    "dup": false
   },
-  "sci-systems-resp-circ-parts|i": {
-   "slug": "cream-soda-cookie",
-   "dup": true
-  },
-  "sci-systems-plant-transport-parts|i": {
-   "slug": "princess-cookie",
+  "math-area-and-volume-area-and-circumference-of-circle|b": {
+   "slug": "rebel-cookie",
    "dup": false
   },
-  "sci-systems-circuit|i": {
-   "slug": "litmus-cookie",
+  "math-geometry-triangles-parallelogram-rhombus-and-trapezium|b": {
+   "slug": "prune-juice-cookie",
    "dup": false
   },
-  "sci-systems-circuit-vars|i": {
-   "slug": "cream-soda-cookie",
-   "dup": true
-  },
-  "sci-interactions-forces-effects|i": {
-   "slug": "cocoa-cookie",
+  "math-data-analysis-average-of-a-set-of-data|b": {
+   "slug": "rumi-cookie",
    "dup": false
   },
-  "sci-interactions-forces-investigate|i": {
-   "slug": "litmus-cookie",
-   "dup": true
-  },
-  "sci-interactions-env-survival|i": {
-   "slug": "charcoal-cookie",
+  "math-geometry-2d-shapes|i": {
+   "slug": "mint-choco-cookie",
    "dup": false
   },
-  "sci-interactions-env-adapt|i": {
-   "slug": "financier-cookie",
+  "math-fractions-equivalent-fractions-and-simplest-form|i": {
+   "slug": "squid-ink-cookie",
    "dup": false
   },
-  "sci-energy-photo-requirements|i": {
-   "slug": "purple-yam-cookie",
-   "dup": true
-  },
-  "sci-energy-conv-forms|i": {
-   "slug": "burnt-cheese-cookie",
+  "math-money-money|i": {
+   "slug": "raspberry-cookie",
    "dup": false
   },
-  "sci-diversity-living-characteristics|i": {
-   "slug": "burnt-cheese-cookie",
-   "dup": true
-  },
-  "sci-diversity-living-classification|i": {
-   "slug": "custard-cookie-iii",
+  "math-measurement-length-mass-and-volume|i": {
+   "slug": "carol-cookie",
    "dup": false
   },
-  "sci-diversity-materials-properties|i": {
-   "slug": "lime-cookie",
-   "dup": false
-  },
-  "sci-interactions-magnet-props|i": {
-   "slug": "cocoa-cookie",
-   "dup": true
-  },
-  "sci-inquiry-predict-hyp|i": {
-   "slug": "avocado-cookie",
-   "dup": false
-  },
-  "sci-inquiry-analyse|i": {
-   "slug": "cream-soda-cookie",
-   "dup": true
-  },
-  "sci-inquiry-communicate|i": {
-   "slug": "star-coral-cookie",
-   "dup": false
-  },
-  "sci-cycles-matter-states|i": {
+  "math-measurement-time|i": {
    "slug": "adventurer-cookie",
    "dup": false
   },
-  "sci-systems-human-overview|i": {
-   "slug": "litmus-cookie",
-   "dup": true
-  },
-  "sci-systems-digestive-parts|i": {
-   "slug": "captain-caviar",
+  "math-geometry-perpendicular-and-parallel-lines|i": {
+   "slug": "pomegranate-cookie",
    "dup": false
   },
-  "sci-energy-light-seeing|i": {
-   "slug": "clover-cookie",
+  "math-whole-numbers-factors-and-multiples|i": {
+   "slug": "lime-cookie",
+   "dup": false
+  },
+  "math-fractions-fraction-of-a-whole-and-of-a-set|i": {
+   "slug": "carol-cookie",
    "dup": true
   },
-  "sci-cycles-repro-cell|i": {
+  "math-fractions-mixed-numbers-and-improper-fractions|i": {
+   "slug": "peach-blossom-cookie",
+   "dup": false
+  },
+  "math-decimals-decimal-notation-and-comparison|i": {
+   "slug": "alchemist-cookie",
+   "dup": false
+  },
+  "math-area-and-volume-area-and-perimeter|i": {
+   "slug": "adventurer-cookie",
+   "dup": true
+  },
+  "math-geometry-3d-shapes-and-nets|i": {
+   "slug": "latte-cookie",
+   "dup": false
+  },
+  "math-geometry-rectangle-and-square|i": {
+   "slug": "charcoal-cookie",
+   "dup": false
+  },
+  "math-geometry-line-symmetry|i": {
+   "slug": "charcoal-cookie",
+   "dup": true
+  },
+  "math-data-representation-and-interpretation-picture-graphs-bar-graphs-tables-line-graphs-and-pie-charts|i": {
+   "slug": "candy-apple-cookie",
+   "dup": false
+  },
+  "math-whole-numbers-numbers-up-to-100-1000-10-000-100-000-and-10-million|i": {
+   "slug": "knight-cookie",
+   "dup": false
+  },
+  "math-whole-numbers-addition-subtraction-multiplication-and-division|i": {
+   "slug": "seltzer-cookie",
+   "dup": false
+  },
+  "math-fractions-addition-and-subtraction-of-fractions|i": {
+   "slug": "adventurer-cookie",
+   "dup": true
+  },
+  "math-fractions-fraction-and-division|i": {
+   "slug": "choco-drizzle-cookie",
+   "dup": false
+  },
+  "math-decimals-four-operations-with-decimals|i": {
+   "slug": "orange-cookie",
+   "dup": false
+  },
+  "math-rate-rate|i": {
+   "slug": "charcoal-cookie",
+   "dup": true
+  },
+  "math-area-and-volume-area-of-triangle|i": {
+   "slug": "cherry-cookie",
+   "dup": false
+  },
+  "math-geometry-angles|i": {
+   "slug": "linzer-cookie",
+   "dup": false
+  },
+  "math-fractions-multiplication-and-division-of-fractions|i": {
+   "slug": "candy-diver-cookie",
+   "dup": false
+  },
+  "math-percentage-percentage|i": {
+   "slug": "seltzer-cookie",
+   "dup": true
+  },
+  "math-ratio-ratio|i": {
+   "slug": "pancake-cookie",
+   "dup": false
+  },
+  "math-algebra-algebra|i": {
    "slug": "mold-dough-cookie",
    "dup": false
   },
-  "sci-cycles-repro-humans|i": {
-   "slug": "cream-puff-cookie",
-   "dup": false
-  },
-  "sci-inquiry-evaluate|i": {
-   "slug": "custard-cookie-iii",
+  "math-area-and-volume-volume-of-cube-and-cuboid|i": {
+   "slug": "charcoal-cookie",
    "dup": true
   },
-  "sci-interactions-env-community|i": {
-   "slug": "peppermint-cookie",
+  "math-area-and-volume-area-and-circumference-of-circle|i": {
+   "slug": "tea-knight-cookie",
    "dup": false
   },
-  "sci-energy-photo-respiration|i": {
-   "slug": "crunchy-chip-cookie",
+  "math-geometry-triangles-parallelogram-rhombus-and-trapezium|i": {
+   "slug": "sugarfly-cookie",
    "dup": false
   },
-  "sci-cycles-life-cycles-compare|c": {
+  "math-data-analysis-average-of-a-set-of-data|i": {
+   "slug": "almond-cookie",
+   "dup": false
+  },
+  "math-geometry-2d-shapes|c": {
+   "slug": "grapefruit-cookie",
+   "dup": false
+  },
+  "math-fractions-equivalent-fractions-and-simplest-form|c": {
+   "slug": "milk-cookie",
+   "dup": false
+  },
+  "math-money-money|c": {
+   "slug": "mala-sauce-cookie",
+   "dup": false
+  },
+  "math-measurement-length-mass-and-volume|c": {
+   "slug": "parfait-cookie",
+   "dup": false
+  },
+  "math-measurement-time|c": {
+   "slug": "chess-choco-cookie",
+   "dup": false
+  },
+  "math-geometry-perpendicular-and-parallel-lines|c": {
+   "slug": "mozzarella-cookie",
+   "dup": false
+  },
+  "math-whole-numbers-factors-and-multiples|c": {
+   "slug": "pavlova-cookie",
+   "dup": false
+  },
+  "math-fractions-fraction-of-a-whole-and-of-a-set|c": {
+   "slug": "chess-choco-cookie",
+   "dup": true
+  },
+  "math-fractions-mixed-numbers-and-improper-fractions|c": {
+   "slug": "milk-cookie",
+   "dup": true
+  },
+  "math-decimals-decimal-notation-and-comparison|c": {
+   "slug": "pavlova-cookie",
+   "dup": true
+  },
+  "math-area-and-volume-area-and-perimeter|c": {
+   "slug": "milk-cookie",
+   "dup": true
+  },
+  "math-geometry-3d-shapes-and-nets|c": {
+   "slug": "chess-choco-cookie",
+   "dup": true
+  },
+  "math-geometry-rectangle-and-square|c": {
+   "slug": "mala-sauce-cookie",
+   "dup": true
+  },
+  "math-geometry-line-symmetry|c": {
+   "slug": "pavlova-cookie",
+   "dup": true
+  },
+  "math-data-representation-and-interpretation-picture-graphs-bar-graphs-tables-line-graphs-and-pie-charts|c": {
+   "slug": "caramel-choux-cookie",
+   "dup": false
+  },
+  "math-whole-numbers-numbers-up-to-100-1000-10-000-100-000-and-10-million|c": {
+   "slug": "mozzarella-cookie",
+   "dup": true
+  },
+  "math-whole-numbers-addition-subtraction-multiplication-and-division|c": {
+   "slug": "purple-yam-cookie",
+   "dup": false
+  },
+  "math-fractions-addition-and-subtraction-of-fractions|c": {
+   "slug": "milk-cookie",
+   "dup": true
+  },
+  "math-fractions-fraction-and-division|c": {
+   "slug": "chess-choco-cookie",
+   "dup": true
+  },
+  "math-decimals-four-operations-with-decimals|c": {
+   "slug": "sea-fairy-cookie",
+   "dup": false
+  },
+  "math-rate-rate|c": {
    "slug": "black-pearl-cookie",
    "dup": false
   },
-  "sci-systems-plant-parts-fn|c": {
+  "math-area-and-volume-area-of-triangle|c": {
+   "slug": "grapefruit-cookie",
+   "dup": true
+  },
+  "math-geometry-angles|c": {
+   "slug": "caramel-choux-cookie",
+   "dup": true
+  },
+  "math-fractions-multiplication-and-division-of-fractions|c": {
+   "slug": "time-shadow-cookie",
+   "dup": false
+  },
+  "math-percentage-percentage|c": {
    "slug": "povidone-iodine-cookie",
    "dup": false
   },
+  "math-ratio-ratio|c": {
+   "slug": "moonlight-cookie",
+   "dup": false
+  },
+  "math-algebra-algebra|c": {
+   "slug": "wind-archer-cookie",
+   "dup": false
+  },
+  "math-area-and-volume-volume-of-cube-and-cuboid|c": {
+   "slug": "milk-cookie",
+   "dup": true
+  },
+  "math-area-and-volume-area-and-circumference-of-circle|c": {
+   "slug": "boucheael-cookie",
+   "dup": false
+  },
+  "math-geometry-triangles-parallelogram-rhombus-and-trapezium|c": {
+   "slug": "oyster-cookie",
+   "dup": false
+  },
+  "math-data-analysis-average-of-a-set-of-data|c": {
+   "slug": "doughael-cookie",
+   "dup": false
+  },
+  "sci-cycles-life-cycles-compare|b": {
+   "slug": "black-raisin-cookie",
+   "dup": false
+  },
+  "sci-systems-plant-parts-fn|b": {
+   "slug": "cloud-haetae-cookie",
+   "dup": false
+  },
+  "sci-energy-heat-temp|b": {
+   "slug": "rm-cookie",
+   "dup": false
+  },
+  "sci-energy-heat-effects|b": {
+   "slug": "ragatha-cookie",
+   "dup": false
+  },
+  "sci-cycles-repro-plants|b": {
+   "slug": "tails-cookie",
+   "dup": false
+  },
+  "sci-cycles-water-states|b": {
+   "slug": "v-cookie",
+   "dup": false
+  },
+  "sci-cycles-water-evaporation|b": {
+   "slug": "snapdragon-cookie",
+   "dup": false
+  },
+  "sci-cycles-water-cycle|b": {
+   "slug": "ragatha-cookie",
+   "dup": true
+  },
+  "sci-systems-air-gases|b": {
+   "slug": "caramel-arrow-cookie",
+   "dup": false
+  },
+  "sci-systems-resp-circ-parts|b": {
+   "slug": "elphaba-cookie",
+   "dup": false
+  },
+  "sci-systems-plant-transport-parts|b": {
+   "slug": "cream-puff-cookie",
+   "dup": false
+  },
+  "sci-systems-circuit|b": {
+   "slug": "cream-ferret-cookie",
+   "dup": false
+  },
+  "sci-systems-circuit-vars|b": {
+   "slug": "elphaba-cookie",
+   "dup": true
+  },
+  "sci-interactions-forces-effects|b": {
+   "slug": "chili-pepper-cookie",
+   "dup": false
+  },
+  "sci-interactions-forces-investigate|b": {
+   "slug": "black-lemonade-cookie",
+   "dup": false
+  },
+  "sci-interactions-env-survival|b": {
+   "slug": "royal-margarine-cookie",
+   "dup": false
+  },
+  "sci-interactions-env-adapt|b": {
+   "slug": "milky-way-cookie",
+   "dup": false
+  },
+  "sci-energy-photo-requirements|b": {
+   "slug": "icicle-yeti",
+   "dup": false
+  },
+  "sci-energy-conv-forms|b": {
+   "slug": "v-cookie",
+   "dup": true
+  },
+  "sci-diversity-living-characteristics|b": {
+   "slug": "jimin-cookie",
+   "dup": false
+  },
+  "sci-diversity-living-classification|b": {
+   "slug": "creme-brulee-cookie",
+   "dup": false
+  },
+  "sci-diversity-materials-properties|b": {
+   "slug": "eclair-cookie",
+   "dup": false
+  },
+  "sci-interactions-magnet-props|b": {
+   "slug": "menthol-cookie",
+   "dup": false
+  },
+  "sci-inquiry-predict-hyp|b": {
+   "slug": "rm-cookie",
+   "dup": true
+  },
+  "sci-inquiry-analyse|b": {
+   "slug": "herb-cookie",
+   "dup": false
+  },
+  "sci-inquiry-communicate|b": {
+   "slug": "jin-cookie",
+   "dup": false
+  },
+  "sci-cycles-matter-states|b": {
+   "slug": "jung-kook-cookie",
+   "dup": false
+  },
+  "sci-systems-human-overview|b": {
+   "slug": "glinda-cookie",
+   "dup": false
+  },
+  "sci-systems-digestive-parts|b": {
+   "slug": "sonic-cookie",
+   "dup": false
+  },
+  "sci-energy-light-seeing|b": {
+   "slug": "rm-cookie",
+   "dup": true
+  },
+  "sci-cycles-repro-cell|b": {
+   "slug": "burnt-cheese-cookie",
+   "dup": false
+  },
+  "sci-cycles-repro-humans|b": {
+   "slug": "j-hope-cookie",
+   "dup": false
+  },
+  "sci-inquiry-evaluate|b": {
+   "slug": "prophet-cookie",
+   "dup": false
+  },
+  "sci-interactions-env-community|b": {
+   "slug": "silverbell-cookie",
+   "dup": false
+  },
+  "sci-energy-photo-respiration|b": {
+   "slug": "wedding-cake-cookie",
+   "dup": false
+  },
+  "sci-cycles-life-cycles-compare|i": {
+   "slug": "avocado-cookie",
+   "dup": false
+  },
+  "sci-systems-plant-parts-fn|i": {
+   "slug": "lilac-cookie",
+   "dup": false
+  },
+  "sci-energy-heat-temp|i": {
+   "slug": "poison-mushroom-cookie",
+   "dup": false
+  },
+  "sci-energy-heat-effects|i": {
+   "slug": "blueberry-pie-cookie",
+   "dup": false
+  },
+  "sci-cycles-repro-plants|i": {
+   "slug": "affogato-cookie",
+   "dup": false
+  },
+  "sci-cycles-water-states|i": {
+   "slug": "strawberry-crepe-cookie",
+   "dup": false
+  },
+  "sci-cycles-water-evaporation|i": {
+   "slug": "princess-cookie",
+   "dup": false
+  },
+  "sci-cycles-water-cycle|i": {
+   "slug": "strawberry-crepe-cookie",
+   "dup": true
+  },
+  "sci-systems-air-gases|i": {
+   "slug": "litmus-cookie",
+   "dup": false
+  },
+  "sci-systems-resp-circ-parts|i": {
+   "slug": "avocado-cookie",
+   "dup": true
+  },
+  "sci-systems-plant-transport-parts|i": {
+   "slug": "mango-cookie",
+   "dup": false
+  },
+  "sci-systems-circuit|i": {
+   "slug": "schwarzwalder",
+   "dup": false
+  },
+  "sci-systems-circuit-vars|i": {
+   "slug": "avocado-cookie",
+   "dup": true
+  },
+  "sci-interactions-forces-effects|i": {
+   "slug": "street-urchin-cookie",
+   "dup": false
+  },
+  "sci-interactions-forces-investigate|i": {
+   "slug": "schwarzwalder",
+   "dup": true
+  },
+  "sci-interactions-env-survival|i": {
+   "slug": "red-velvet-cookie",
+   "dup": false
+  },
+  "sci-interactions-env-adapt|i": {
+   "slug": "sorbet-shark-cookie",
+   "dup": false
+  },
+  "sci-energy-photo-requirements|i": {
+   "slug": "affogato-cookie",
+   "dup": true
+  },
+  "sci-energy-conv-forms|i": {
+   "slug": "peppermint-cookie",
+   "dup": false
+  },
+  "sci-diversity-living-characteristics|i": {
+   "slug": "peppermint-cookie",
+   "dup": true
+  },
+  "sci-diversity-living-classification|i": {
+   "slug": "financier-cookie",
+   "dup": false
+  },
+  "sci-diversity-materials-properties|i": {
+   "slug": "pulpo-cookie",
+   "dup": false
+  },
+  "sci-interactions-magnet-props|i": {
+   "slug": "princess-cookie",
+   "dup": true
+  },
+  "sci-inquiry-predict-hyp|i": {
+   "slug": "kumiho-cookie",
+   "dup": false
+  },
+  "sci-inquiry-analyse|i": {
+   "slug": "lilac-cookie",
+   "dup": true
+  },
+  "sci-inquiry-communicate|i": {
+   "slug": "moon-rabbit-cookie",
+   "dup": false
+  },
+  "sci-cycles-matter-states|i": {
+   "slug": "star-coral-cookie",
+   "dup": false
+  },
+  "sci-systems-human-overview|i": {
+   "slug": "mango-cookie",
+   "dup": true
+  },
+  "sci-systems-digestive-parts|i": {
+   "slug": "butter-roll-cookie",
+   "dup": false
+  },
+  "sci-energy-light-seeing|i": {
+   "slug": "lilac-cookie",
+   "dup": true
+  },
+  "sci-cycles-repro-cell|i": {
+   "slug": "blackberry-cookie",
+   "dup": false
+  },
+  "sci-cycles-repro-humans|i": {
+   "slug": "black-sapphire-cookie",
+   "dup": false
+  },
+  "sci-inquiry-evaluate|i": {
+   "slug": "peppermint-cookie",
+   "dup": true
+  },
+  "sci-interactions-env-community|i": {
+   "slug": "matcha-cookie",
+   "dup": false
+  },
+  "sci-energy-photo-respiration|i": {
+   "slug": "devil-cookie",
+   "dup": false
+  },
+  "sci-cycles-life-cycles-compare|c": {
+   "slug": "sherbet-cookie",
+   "dup": false
+  },
+  "sci-systems-plant-parts-fn|c": {
+   "slug": "elder-faerie-cookie",
+   "dup": false
+  },
   "sci-energy-heat-temp|c": {
-   "slug": "mogra-cookie",
+   "slug": "olive-cookie",
    "dup": false
   },
   "sci-energy-heat-effects|c": {
-   "slug": "sea-fairy-cookie",
+   "slug": "timekeeper-cookie",
    "dup": false
   },
   "sci-cycles-repro-plants|c": {
-   "slug": "tiger-lily-cookie",
+   "slug": "pastry-cookie",
    "dup": false
   },
   "sci-cycles-water-states|c": {
-   "slug": "okchun-cookie",
+   "slug": "pinecone-cookie",
    "dup": false
   },
   "sci-cycles-water-evaporation|c": {
-   "slug": "rockstar-cookie",
+   "slug": "mogra-cookie",
    "dup": false
   },
   "sci-cycles-water-cycle|c": {
-   "slug": "black-pearl-cookie",
+   "slug": "elder-faerie-cookie",
    "dup": true
   },
   "sci-systems-air-gases|c": {
-   "slug": "sea-fairy-cookie",
+   "slug": "olive-cookie",
    "dup": true
   },
   "sci-systems-resp-circ-parts|c": {
-   "slug": "oyster-cookie",
+   "slug": "venom-dough-cookie",
    "dup": false
   },
   "sci-systems-plant-transport-parts|c": {
@@ -1473,328 +1473,328 @@
    "dup": true
   },
   "sci-systems-circuit|c": {
-   "slug": "black-forest-cookie",
+   "slug": "tiger-lily-cookie",
    "dup": false
   },
   "sci-systems-circuit-vars|c": {
-   "slug": "povidone-iodine-cookie",
+   "slug": "elder-faerie-cookie",
    "dup": true
   },
   "sci-interactions-forces-effects|c": {
-   "slug": "pom-pom-dough-cookie",
+   "slug": "okchun-cookie",
    "dup": false
   },
   "sci-interactions-forces-investigate|c": {
-   "slug": "povidone-iodine-cookie",
+   "slug": "venom-dough-cookie",
    "dup": true
   },
   "sci-interactions-env-survival|c": {
-   "slug": "black-forest-cookie",
-   "dup": true
+   "slug": "rockstar-cookie",
+   "dup": false
   },
   "sci-interactions-env-adapt|c": {
-   "slug": "kouign-amann-cookie",
-   "dup": false
+   "slug": "pinecone-cookie",
+   "dup": true
   },
   "sci-energy-photo-requirements|c": {
-   "slug": "black-pearl-cookie",
-   "dup": true
+   "slug": "black-forest-cookie",
+   "dup": false
   },
   "sci-energy-conv-forms|c": {
-   "slug": "fire-spirit-cookie",
-   "dup": false
-  },
-  "sci-diversity-living-characteristics|c": {
-   "slug": "black-pearl-cookie",
+   "slug": "okchun-cookie",
    "dup": true
   },
-  "sci-diversity-living-classification|c": {
-   "slug": "nether-queen-cookie",
+  "sci-diversity-living-characteristics|c": {
+   "slug": "pom-pom-dough-cookie",
    "dup": false
   },
+  "sci-diversity-living-classification|c": {
+   "slug": "pinecone-cookie",
+   "dup": true
+  },
   "sci-diversity-materials-properties|c": {
-   "slug": "nether-queen-cookie",
+   "slug": "elder-faerie-cookie",
    "dup": true
   },
   "sci-interactions-magnet-props|c": {
    "slug": "fire-spirit-cookie",
-   "dup": true
+   "dup": false
   },
   "sci-inquiry-predict-hyp|c": {
-   "slug": "herb-cookie",
-   "dup": false
-  },
-  "sci-inquiry-analyse|c": {
-   "slug": "pom-pom-dough-cookie",
-   "dup": true
-  },
-  "sci-inquiry-communicate|c": {
-   "slug": "rye-cookie",
-   "dup": false
-  },
-  "sci-cycles-matter-states|c": {
-   "slug": "tiger-lily-cookie",
-   "dup": true
-  },
-  "sci-systems-human-overview|c": {
-   "slug": "smoked-cheese-cookie",
-   "dup": false
-  },
-  "sci-systems-digestive-parts|c": {
    "slug": "rockstar-cookie",
    "dup": true
   },
+  "sci-inquiry-analyse|c": {
+   "slug": "madeleine-cookie",
+   "dup": false
+  },
+  "sci-inquiry-communicate|c": {
+   "slug": "sherbet-cookie",
+   "dup": true
+  },
+  "sci-cycles-matter-states|c": {
+   "slug": "millenial-tree-cookie",
+   "dup": false
+  },
+  "sci-systems-human-overview|c": {
+   "slug": "mogra-cookie",
+   "dup": true
+  },
+  "sci-systems-digestive-parts|c": {
+   "slug": "doughael",
+   "dup": false
+  },
   "sci-energy-light-seeing|c": {
-   "slug": "povidone-iodine-cookie",
+   "slug": "pinecone-cookie",
    "dup": true
   },
   "sci-cycles-repro-cell|c": {
-   "slug": "timekeeper-cookie",
-   "dup": false
-  },
-  "sci-cycles-repro-humans|c": {
-   "slug": "black-forest-cookie",
-   "dup": true
-  },
-  "sci-inquiry-evaluate|c": {
-   "slug": "stormbringer-cookie",
-   "dup": false
-  },
-  "sci-interactions-env-community|c": {
-   "slug": "povidone-iodine-cookie",
-   "dup": true
-  },
-  "sci-energy-photo-respiration|c": {
    "slug": "stardust-cookie",
    "dup": false
   },
-  "eng-grammar-mcq|b": {
-   "slug": "poison-mushroom-cookie",
-   "dup": false
-  },
-  "eng-vocab-mcq|b": {
-   "slug": "sonic-cookie",
-   "dup": false
-  },
-  "eng-visual-text|b": {
-   "slug": "black-lemonade-cookie",
-   "dup": false
-  },
-  "eng-grammar-cloze|b": {
-   "slug": "peach-blossom-cookie",
-   "dup": false
-  },
-  "eng-comp-oe|b": {
-   "slug": "silverbell-cookie",
-   "dup": false
-  },
-  "eng-vocab-cloze|b": {
-   "slug": "milky-way-cookie",
-   "dup": false
-  },
-  "eng-editing|b": {
-   "slug": "zoey-cookie",
-   "dup": false
-  },
-  "eng-comp-cloze|b": {
-   "slug": "milky-way-cookie",
-   "dup": true
-  },
-  "eng-synthesis|b": {
-   "slug": "candy-diver-cookie",
-   "dup": false
-  },
-  "eng-grammar-mcq|i": {
-   "slug": "sorbet-shark-cookie",
-   "dup": false
-  },
-  "eng-vocab-mcq|i": {
-   "slug": "snow-sugar-cookie",
-   "dup": false
-  },
-  "eng-visual-text|i": {
-   "slug": "choco-drizzle-cookie",
-   "dup": false
-  },
-  "eng-grammar-cloze|i": {
-   "slug": "raspberry-cookie",
-   "dup": false
-  },
-  "eng-comp-oe|i": {
-   "slug": "vampire-cookie",
-   "dup": false
-  },
-  "eng-vocab-cloze|i": {
-   "slug": "cotton-cookie",
-   "dup": false
-  },
-  "eng-editing|i": {
-   "slug": "squid-ink-cookie",
-   "dup": false
-  },
-  "eng-comp-cloze|i": {
-   "slug": "pancake-cookie",
-   "dup": false
-  },
-  "eng-synthesis|i": {
-   "slug": "cherry-cookie",
-   "dup": false
-  },
-  "eng-grammar-mcq|c": {
-   "slug": "manju-cookie",
-   "dup": false
-  },
-  "eng-vocab-mcq|c": {
-   "slug": "fig-cookie",
-   "dup": false
-  },
-  "eng-visual-text|c": {
-   "slug": "elder-faerie-cookie",
-   "dup": false
-  },
-  "eng-grammar-cloze|c": {
-   "slug": "venom-dough-cookie",
-   "dup": false
-  },
-  "eng-comp-oe|c": {
-   "slug": "moonlight-cookie",
-   "dup": false
-  },
-  "eng-vocab-cloze|c": {
-   "slug": "pudding-a-la-mode-cookie",
-   "dup": false
-  },
-  "eng-editing|c": {
-   "slug": "sugarfly-cookie",
-   "dup": false
-  },
-  "eng-comp-cloze|c": {
+  "sci-cycles-repro-humans|c": {
    "slug": "venom-dough-cookie",
    "dup": true
   },
-  "eng-synthesis|c": {
-   "slug": "elder-faerie-cookie",
+  "sci-inquiry-evaluate|c": {
+   "slug": "camellia-cookie",
+   "dup": false
+  },
+  "sci-interactions-env-community|c": {
+   "slug": "pinecone-cookie",
    "dup": true
   },
-  "chi-pinyin-sound|b": {
-   "slug": "affogato-cookie",
-   "dup": false
-  },
-  "chi-zixing-form|b": {
-   "slug": "tarte-tatin-cookie",
-   "dup": false
-  },
-  "chi-ciyu-choose|b": {
-   "slug": "agar-agar-cookie",
-   "dup": false
-  },
-  "chi-ciyu-idiom|b": {
-   "slug": "prune-juice-cookie",
-   "dup": false
-  },
-  "chi-juzi-choose|b": {
-   "slug": "mira-cookie",
-   "dup": false
-  },
-  "chi-juzi-guanlian|b": {
-   "slug": "rumi-cookie",
-   "dup": false
-  },
-  "chi-cloze-mcq|b": {
-   "slug": "asphodel-cookie",
-   "dup": false
-  },
-  "chi-dialogue-mcq|b": {
-   "slug": "rumi-cookie",
-   "dup": true
-  },
-  "chi-yuedu-mcq-text|b": {
-   "slug": "affogato-cookie",
-   "dup": true
-  },
-  "chi-yuedu-open-text|b": {
-   "slug": "devil-cookie",
-   "dup": false
-  },
-  "chi-pinyin-sound|i": {
-   "slug": "kumiho-cookie",
-   "dup": false
-  },
-  "chi-zixing-form|i": {
-   "slug": "black-raisin-cookie",
-   "dup": false
-  },
-  "chi-ciyu-choose|i": {
-   "slug": "candy-apple-cookie",
-   "dup": false
-  },
-  "chi-ciyu-idiom|i": {
-   "slug": "macaron-cookie",
-   "dup": false
-  },
-  "chi-juzi-choose|i": {
-   "slug": "blueberry-pie-cookie",
-   "dup": false
-  },
-  "chi-juzi-guanlian|i": {
-   "slug": "red-osmanthus-cookie",
-   "dup": false
-  },
-  "chi-cloze-mcq|i": {
-   "slug": "pulpo-cookie",
-   "dup": false
-  },
-  "chi-dialogue-mcq|i": {
-   "slug": "red-osmanthus-cookie",
-   "dup": true
-  },
-  "chi-yuedu-mcq-text|i": {
-   "slug": "red-osmanthus-cookie",
-   "dup": true
-  },
-  "chi-yuedu-open-text|i": {
-   "slug": "blackberry-cookie",
-   "dup": false
-  },
-  "chi-pinyin-sound|c": {
-   "slug": "wind-archer-cookie",
-   "dup": false
-  },
-  "chi-zixing-form|c": {
-   "slug": "millenial-tree-cookie",
-   "dup": false
-  },
-  "chi-ciyu-choose|c": {
-   "slug": "werewolf-cookie",
-   "dup": false
-  },
-  "chi-ciyu-idiom|c": {
+  "sci-energy-photo-respiration|c": {
    "slug": "clotted-cream-cookie",
    "dup": false
   },
+  "eng-grammar-mcq|b": {
+   "slug": "dark-choco-cookie",
+   "dup": false
+  },
+  "eng-vocab-mcq|b": {
+   "slug": "asphodel-cookie",
+   "dup": false
+  },
+  "eng-visual-text|b": {
+   "slug": "nutmeg-tiger-cookie",
+   "dup": false
+  },
+  "eng-grammar-cloze|b": {
+   "slug": "agar-agar-cookie",
+   "dup": false
+  },
+  "eng-comp-oe|b": {
+   "slug": "snow-sugar-cookie",
+   "dup": false
+  },
+  "eng-vocab-cloze|b": {
+   "slug": "marshmallow-bunny-cookie",
+   "dup": false
+  },
+  "eng-editing|b": {
+   "slug": "pomni-cookie",
+   "dup": false
+  },
+  "eng-comp-cloze|b": {
+   "slug": "marshmallow-bunny-cookie",
+   "dup": true
+  },
+  "eng-synthesis|b": {
+   "slug": "suga-cookie",
+   "dup": false
+  },
+  "eng-grammar-mcq|i": {
+   "slug": "clover-cookie",
+   "dup": false
+  },
+  "eng-vocab-mcq|i": {
+   "slug": "onion-cookie",
+   "dup": false
+  },
+  "eng-visual-text|i": {
+   "slug": "tarte-tatin-cookie",
+   "dup": false
+  },
+  "eng-grammar-cloze|i": {
+   "slug": "space-doughnut",
+   "dup": false
+  },
+  "eng-comp-oe|i": {
+   "slug": "red-osmanthus-cookie",
+   "dup": false
+  },
+  "eng-vocab-cloze|i": {
+   "slug": "rambutan-cookie",
+   "dup": false
+  },
+  "eng-editing|i": {
+   "slug": "cream-soda-cookie",
+   "dup": false
+  },
+  "eng-comp-cloze|i": {
+   "slug": "gumball-cookie",
+   "dup": false
+  },
+  "eng-synthesis|i": {
+   "slug": "pumpkin-pie-cookie",
+   "dup": false
+  },
+  "eng-grammar-mcq|c": {
+   "slug": "kouign-amann-cookie",
+   "dup": false
+  },
+  "eng-vocab-mcq|c": {
+   "slug": "traffic-candy-cookie",
+   "dup": false
+  },
+  "eng-visual-text|c": {
+   "slug": "crimson-coral-cookie",
+   "dup": false
+  },
+  "eng-grammar-cloze|c": {
+   "slug": "frost-queen-cookie",
+   "dup": false
+  },
+  "eng-comp-oe|c": {
+   "slug": "nether-queen-cookie",
+   "dup": false
+  },
+  "eng-vocab-cloze|c": {
+   "slug": "rye-cookie",
+   "dup": false
+  },
+  "eng-editing|c": {
+   "slug": "smoked-cheese-cookie",
+   "dup": false
+  },
+  "eng-comp-cloze|c": {
+   "slug": "frost-queen-cookie",
+   "dup": true
+  },
+  "eng-synthesis|c": {
+   "slug": "crimson-coral-cookie",
+   "dup": true
+  },
+  "chi-pinyin-sound|b": {
+   "slug": "licorice-cookie",
+   "dup": false
+  },
+  "chi-zixing-form|b": {
+   "slug": "kinger-cookie",
+   "dup": false
+  },
+  "chi-ciyu-choose|b": {
+   "slug": "frilled-jellyfish-cookie",
+   "dup": false
+  },
+  "chi-ciyu-idiom|b": {
+   "slug": "macaron-cookie",
+   "dup": false
+  },
+  "chi-juzi-choose|b": {
+   "slug": "zoey-cookie",
+   "dup": false
+  },
+  "chi-juzi-guanlian|b": {
+   "slug": "sparkling-cookie",
+   "dup": false
+  },
+  "chi-cloze-mcq|b": {
+   "slug": "caine-cookie",
+   "dup": false
+  },
+  "chi-dialogue-mcq|b": {
+   "slug": "licorice-cookie",
+   "dup": true
+  },
+  "chi-yuedu-mcq-text|b": {
+   "slug": "macaron-cookie",
+   "dup": true
+  },
+  "chi-yuedu-open-text|b": {
+   "slug": "lemon-cookie",
+   "dup": false
+  },
+  "chi-pinyin-sound|i": {
+   "slug": "custard-cookie-iii",
+   "dup": false
+  },
+  "chi-zixing-form|i": {
+   "slug": "cocoa-cookie",
+   "dup": false
+  },
+  "chi-ciyu-choose|i": {
+   "slug": "carrot-cookie",
+   "dup": false
+  },
+  "chi-ciyu-idiom|i": {
+   "slug": "captain-caviar",
+   "dup": false
+  },
+  "chi-juzi-choose|i": {
+   "slug": "twizzly-gummy-cookie",
+   "dup": false
+  },
+  "chi-juzi-guanlian|i": {
+   "slug": "vampire-cookie",
+   "dup": false
+  },
+  "chi-cloze-mcq|i": {
+   "slug": "salt-cellar-cookie",
+   "dup": false
+  },
+  "chi-dialogue-mcq|i": {
+   "slug": "vampire-cookie",
+   "dup": true
+  },
+  "chi-yuedu-mcq-text|i": {
+   "slug": "crunchy-chip-cookie",
+   "dup": false
+  },
+  "chi-yuedu-open-text|i": {
+   "slug": "ash-salt-cookie",
+   "dup": false
+  },
+  "chi-pinyin-sound|c": {
+   "slug": "manju-cookie",
+   "dup": false
+  },
+  "chi-zixing-form|c": {
+   "slug": "shining-glitter-cookie",
+   "dup": false
+  },
+  "chi-ciyu-choose|c": {
+   "slug": "fig-cookie",
+   "dup": false
+  },
+  "chi-ciyu-idiom|c": {
+   "slug": "capsaicin-cookie",
+   "dup": false
+  },
   "chi-juzi-choose|c": {
-   "slug": "moon-rabbit-cookie",
+   "slug": "pudding-a-la-mode-cookie",
    "dup": false
   },
   "chi-juzi-guanlian|c": {
-   "slug": "croissant-cookie",
+   "slug": "sugar-swan-cookie",
    "dup": false
   },
   "chi-cloze-mcq|c": {
-   "slug": "doughael-cookie",
+   "slug": "stormbringer-cookie",
    "dup": false
   },
   "chi-dialogue-mcq|c": {
-   "slug": "millenial-tree-cookie",
+   "slug": "shining-glitter-cookie",
    "dup": true
   },
   "chi-yuedu-mcq-text|c": {
-   "slug": "wind-archer-cookie",
+   "slug": "capsaicin-cookie",
    "dup": true
   },
   "chi-yuedu-open-text|c": {
-   "slug": "schwarzwalder",
-   "dup": false
+   "slug": "manju-cookie",
+   "dup": true
   }
  },
  "milestones": {
@@ -1807,13 +1807,15 @@
   ],
   "dragon": [
    "ananas-dragon-cookie",
+   "lychee-dragon-cookie",
    "pitaya-dragon-cookie"
   ],
   "beast": [
-   "silent-salt-cookie",
+   "burning-spice-cookie",
    "shadow-milk-cookie",
    "rajapendra-cookie",
-   "burning-spice-cookie",
+   "silent-salt-cookie",
+   "rajapendra-cookie-of-mortality",
    "eternal-sugar-cookie",
    "mystic-flour-cookie"
   ],
@@ -1823,188 +1825,208 @@
  },
  "rarityOrder": {
   "common": [
-   "muscle-cookie",
-   "beet-cookie",
-   "strawberry-cookie",
-   "gingerbrave",
-   "angel-cookie",
+   "wizard-cookie",
    "ninja-cookie",
-   "wizard-cookie"
+   "muscle-cookie",
+   "angel-cookie",
+   "beet-cookie",
+   "gingerbrave",
+   "strawberry-cookie"
   ],
   "epic": [
-   "rebel-cookie",
-   "cloud-haetae-cookie",
-   "fettuccine-cookie",
-   "green-tea-mousse-cookie",
-   "licorice-cookie",
-   "tea-knight-cookie",
-   "matcha-cookie",
-   "golden-osmanthus-cookie",
-   "prophet-cookie",
-   "wedding-cake-cookie",
-   "wildberry-cookie",
-   "red-velvet-cookie",
-   "mango-cookie",
-   "caramel-arrow-cookie",
-   "orange-cookie",
-   "mala-sauce-cookie",
-   "space-doughnut",
-   "madeleine-cookie",
-   "royal-margarine-cookie",
-   "dark-choco-cookie",
-   "chili-pepper-cookie",
-   "sparkling-cookie",
-   "ash-salt-cookie",
-   "latte-cookie",
+   "mercurial-knight-cookie",
    "cherry-blossom-cookie",
+   "fettuccine-cookie",
+   "cotton-cookie",
+   "cream-unicorn-cookie",
+   "wildberry-cookie",
+   "jagae-cookie",
+   "werewolf-cookie",
+   "croissant-cookie",
+   "espresso-cookie",
+   "golden-osmanthus-cookie",
+   "green-tea-mousse-cookie",
+   "rebel-cookie",
+   "prune-juice-cookie",
    "mint-choco-cookie",
-   "butter-roll-cookie",
-   "black-sapphire-cookie",
-   "pumpkin-pie-cookie",
+   "squid-ink-cookie",
+   "raspberry-cookie",
+   "carol-cookie",
+   "pomegranate-cookie",
+   "lime-cookie",
+   "peach-blossom-cookie",
+   "latte-cookie",
+   "charcoal-cookie",
+   "candy-apple-cookie",
+   "seltzer-cookie",
+   "choco-drizzle-cookie",
+   "orange-cookie",
+   "linzer-cookie",
+   "candy-diver-cookie",
+   "mold-dough-cookie",
+   "tea-knight-cookie",
+   "sugarfly-cookie",
+   "almond-cookie",
    "grapefruit-cookie",
+   "milk-cookie",
+   "mala-sauce-cookie",
    "parfait-cookie",
    "chess-choco-cookie",
    "mozzarella-cookie",
    "pavlova-cookie",
    "caramel-choux-cookie",
+   "purple-yam-cookie",
+   "black-raisin-cookie",
+   "cloud-haetae-cookie",
+   "caramel-arrow-cookie",
+   "cream-puff-cookie",
+   "chili-pepper-cookie",
+   "black-lemonade-cookie",
+   "royal-margarine-cookie",
+   "milky-way-cookie",
+   "creme-brulee-cookie",
+   "eclair-cookie",
+   "menthol-cookie",
+   "herb-cookie",
+   "burnt-cheese-cookie",
+   "prophet-cookie",
+   "silverbell-cookie",
+   "wedding-cake-cookie",
+   "lilac-cookie",
+   "poison-mushroom-cookie",
+   "blueberry-pie-cookie",
+   "affogato-cookie",
    "strawberry-crepe-cookie",
+   "litmus-cookie",
+   "mango-cookie",
+   "schwarzwalder",
+   "street-urchin-cookie",
+   "red-velvet-cookie",
+   "sorbet-shark-cookie",
+   "peppermint-cookie",
+   "financier-cookie",
+   "pulpo-cookie",
+   "kumiho-cookie",
+   "moon-rabbit-cookie",
+   "star-coral-cookie",
+   "butter-roll-cookie",
+   "black-sapphire-cookie",
+   "matcha-cookie",
    "olive-cookie",
    "pastry-cookie",
    "pinecone-cookie",
-   "frilled-jellyfish-cookie",
-   "mercurial-knight-cookie",
-   "seltzer-cookie",
-   "linzer-cookie",
-   "jagae-cookie",
-   "cream-unicorn-cookie",
-   "lilac-cookie",
-   "lemon-cookie",
-   "almond-cookie",
-   "eclair-cookie",
-   "milk-cookie",
-   "menthol-cookie",
-   "pomegranate-cookie",
-   "carol-cookie",
-   "nutmeg-tiger-cookie",
-   "creme-brulee-cookie",
-   "street-urchin-cookie",
-   "cream-soda-cookie",
-   "salt-cellar-cookie",
-   "espresso-cookie",
-   "purple-yam-cookie",
-   "twizzly-gummy-cookie",
-   "litmus-cookie",
-   "cocoa-cookie",
-   "charcoal-cookie",
-   "financier-cookie",
-   "burnt-cheese-cookie",
-   "lime-cookie",
-   "star-coral-cookie",
-   "captain-caviar",
-   "mold-dough-cookie",
-   "cream-puff-cookie",
-   "peppermint-cookie",
-   "crunchy-chip-cookie",
    "mogra-cookie",
    "tiger-lily-cookie",
    "okchun-cookie",
    "rockstar-cookie",
    "black-forest-cookie",
    "pom-pom-dough-cookie",
+   "madeleine-cookie",
+   "dark-choco-cookie",
+   "asphodel-cookie",
+   "nutmeg-tiger-cookie",
+   "agar-agar-cookie",
+   "snow-sugar-cookie",
+   "tarte-tatin-cookie",
+   "space-doughnut",
+   "red-osmanthus-cookie",
+   "rambutan-cookie",
+   "cream-soda-cookie",
+   "pumpkin-pie-cookie",
    "kouign-amann-cookie",
-   "herb-cookie",
+   "traffic-candy-cookie",
    "rye-cookie",
    "smoked-cheese-cookie",
-   "poison-mushroom-cookie",
-   "black-lemonade-cookie",
-   "peach-blossom-cookie",
-   "silverbell-cookie",
-   "milky-way-cookie",
-   "candy-diver-cookie",
-   "sorbet-shark-cookie",
-   "snow-sugar-cookie",
-   "choco-drizzle-cookie",
-   "raspberry-cookie",
+   "licorice-cookie",
+   "frilled-jellyfish-cookie",
+   "macaron-cookie",
+   "sparkling-cookie",
+   "lemon-cookie",
+   "cocoa-cookie",
+   "captain-caviar",
+   "twizzly-gummy-cookie",
    "vampire-cookie",
-   "cotton-cookie",
-   "squid-ink-cookie",
+   "salt-cellar-cookie",
+   "crunchy-chip-cookie",
+   "ash-salt-cookie",
    "manju-cookie",
    "fig-cookie",
-   "pudding-a-la-mode-cookie",
-   "sugarfly-cookie",
-   "affogato-cookie",
-   "tarte-tatin-cookie",
-   "agar-agar-cookie",
-   "prune-juice-cookie",
-   "asphodel-cookie",
-   "schwarzwalder",
-   "kumiho-cookie",
-   "black-raisin-cookie",
-   "candy-apple-cookie",
-   "macaron-cookie",
-   "blueberry-pie-cookie",
-   "red-osmanthus-cookie",
-   "pulpo-cookie",
-   "werewolf-cookie",
-   "moon-rabbit-cookie",
-   "croissant-cookie"
+   "pudding-a-la-mode-cookie"
   ],
   "special": [
-   "glinda-cookie",
-   "cream-ferret-cookie",
-   "elphaba-cookie",
-   "snapdragon-cookie",
-   "icicle-yeti",
-   "tails-cookie",
-   "marshmallow-bunny-cookie",
-   "sonic-cookie",
-   "zoey-cookie",
+   "jax-cookie",
    "mira-cookie",
-   "rumi-cookie"
+   "rumi-cookie",
+   "rm-cookie",
+   "tails-cookie",
+   "v-cookie",
+   "snapdragon-cookie",
+   "elphaba-cookie",
+   "cream-ferret-cookie",
+   "icicle-yeti",
+   "jimin-cookie",
+   "jin-cookie",
+   "jung-kook-cookie",
+   "glinda-cookie",
+   "sonic-cookie",
+   "j-hope-cookie",
+   "marshmallow-bunny-cookie",
+   "pomni-cookie",
+   "suga-cookie",
+   "zoey-cookie"
+  ],
+  "guest": [
+   "zooble-cookie",
+   "gangle-cookie",
+   "ragatha-cookie",
+   "kinger-cookie",
+   "caine-cookie"
   ],
   "rare": [
-   "carrot-cookie",
-   "gumball-cookie",
+   "adventurer-cookie",
    "alchemist-cookie",
    "knight-cookie",
+   "cherry-cookie",
+   "pancake-cookie",
+   "avocado-cookie",
+   "princess-cookie",
+   "blackberry-cookie",
+   "devil-cookie",
    "clover-cookie",
    "onion-cookie",
-   "princess-cookie",
+   "gumball-cookie",
    "custard-cookie-iii",
-   "avocado-cookie",
-   "adventurer-cookie",
-   "pancake-cookie",
-   "cherry-cookie",
-   "devil-cookie",
-   "blackberry-cookie"
+   "carrot-cookie"
   ],
   "legendary": [
-   "sugar-swan-cookie",
-   "frost-queen-cookie",
-   "black-pearl-cookie",
    "sea-fairy-cookie",
-   "fire-spirit-cookie",
-   "nether-queen-cookie",
-   "timekeeper-cookie",
-   "stormbringer-cookie",
+   "black-pearl-cookie",
    "moonlight-cookie",
    "wind-archer-cookie",
-   "millenial-tree-cookie"
+   "boucheael-cookie",
+   "timekeeper-cookie",
+   "fire-spirit-cookie",
+   "millenial-tree-cookie",
+   "frost-queen-cookie",
+   "nether-queen-cookie",
+   "sugar-swan-cookie",
+   "stormbringer-cookie"
   ],
   "super-epic": [
-   "capsaicin-cookie",
-   "sherbet-cookie",
    "time-shadow-cookie",
-   "crimson-coral-cookie",
-   "shining-glitter-cookie",
-   "camellia-cookie",
    "povidone-iodine-cookie",
    "oyster-cookie",
-   "stardust-cookie",
+   "doughael-cookie",
+   "sherbet-cookie",
    "elder-faerie-cookie",
    "venom-dough-cookie",
+   "doughael",
+   "stardust-cookie",
+   "camellia-cookie",
    "clotted-cream-cookie",
-   "doughael-cookie"
+   "crimson-coral-cookie",
+   "shining-glitter-cookie",
+   "capsaicin-cookie"
   ]
  }
 }

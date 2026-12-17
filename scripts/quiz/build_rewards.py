@@ -13,24 +13,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "site" / "src" / "data"
 SCHOOLS = ["math", "science", "english", "chinese"]
-# new (non-duplicate) cards per school and tier, from the design's school table
-NEW = {"math": (20, 22, 17), "science": (22, 24, 19), "english": (8, 9, 7), "chinese": (8, 9, 7)}
-HIGH_SHARE = {"math": 8, "science": 9, "english": 3, "chinese": 4}  # legendary + super-epic capstones (24)
+# new (non-duplicate) cards per school and tier, from the design's school table. Re-dealt 17 Dec 2026 (owner: "add all the
+# new cookies and shuffle, keep those earned"; "add all the released cookies"): 18 more non-milestone cards, so Math Basic
+# +6 and Science Basic +8 (9 specials and 5 guests, dealt like specials), Math Intermediate +2 (2 epics), and Math and
+# Science Competent +1 each (one more legendary/super-epic each). Earned cards stay in the save, and a
+# cleared tier shows the card it gave (store.ts slotCard), whatever its slot now holds.
+NEW = {"math": (26, 24, 18), "science": (30, 24, 20), "english": (8, 9, 7), "chinese": (8, 9, 7)}
+HIGH_SHARE = {"math": 9, "science": 10, "english": 3, "chinese": 4}  # legendary + super-epic capstones
 FIRST_DUP = 7  # no duplicate in the first 7 slots (so the 7 commons open Math)
 SEED = "ccx-rewards-2027"
-# English moved to the PSLE Paper 2 sections (9 sub-topics instead of 12, owner decision 20 Nov 2026). Its star-slot
-# draws now use their own RNG, and the main RNG still makes the 12 draws (these list lengths) the old English layout
-# made, so every school drawn after English (Chinese) keeps exactly the rewards it had.
-LEGACY_ENGLISH_DRAWS = [7, 7, 7, 7, 7, 7, 8, 7, 7, 7, 7, 7]
-# Sections removed from the syllabus (owner, 15 Dec 2026: no past paper tests them). They still take their old place in
-# the draw, so every other slot keeps its card; their slots are dropped and their new cards move to REHOME, in order
-# (slots no tier can have cleared yet: 阅读理解二 is open answers, which never clear a tier).
-RETIRED = {"chinese": [
-    {"id": "chi-juzi-order", "topic": "chi-juzi-yunyong", "after": "chi-juzi-guanlian", "home": 6},  # 句子排列
-    {"id": "chi-tingli-text", "topic": "chi-tingli-types", "after": "chi-yuedu-open-text", "home": 6},  # 听后选答
-]}
-REHOME = {"chinese": ["chi-yuedu-open-text|b", "chi-yuedu-open-text|i", "chi-yuedu-open-text|c"]}
-
 
 def playable_subs():
     """Sub-topics with at least 20 questions in some tier, from the built banks."""
@@ -61,11 +52,6 @@ def ordered_subtopics(school):
                 subs.append({"id": st["id"], "name": st["name"], "topic": topic["id"],
                              "topicName": topic["name"], "home": home, "i": i})
                 i += 1
-    for r in RETIRED.get(school, []):  # back in its old place, for the draw only (dropped in main)
-        at = next(k for k, s in enumerate(subs) if s["id"] == r["after"]) + 1
-        subs.insert(at, {"id": r["id"], "name": "", "topic": r["topic"], "topicName": "", "home": r["home"], "retired": True})
-    for k, s in enumerate(subs):
-        s["i"] = k
     # sub-topics that have questions come first, so early rewards (the 7 commons) are earnable now
     subs.sort(key=lambda s: (s["id"] not in PLAYABLE, s["home"], s["i"]))
     last_of_topic = {s["topic"]: s["id"] for s in subs}  # later sub-topics overwrite earlier ones
@@ -143,23 +129,31 @@ def freeze_english(slots, pins, rarity_of, caps_of):
         assert slots[k] == v, ("frozen English slot moved", k)
 
 
-def main(playable=None, out_path=None):
+def main(playable=None, out_path=None, cookies_path=None):
     global PLAYABLE
     if playable is not None:
         PLAYABLE = set(playable)
     rng = random.Random(SEED)
-    cookies = json.loads((DATA / "cookies.json").read_text())["cookies"]
+    cookies = json.loads((cookies_path or DATA / "cookies.json").read_text())["cookies"]
     by = {}
     for c in cookies:
         by.setdefault(c["rarity"], []).append(c["slug"])
     for v in by.values():
         rng.shuffle(v)
+    # pool sizes follow NEW: Basic = commons + specials + epics, Intermediate = rares + epics, Competent = legendaries and
+    # super-epics (HIGH_SHARE) + the remaining epics; every non-milestone cookie is used exactly once
+    n_b, n_i, n_c = (sum(NEW[s][k] for s in SCHOOLS) for k in range(3))
     epics = by["epic"][:]
-    basic_epic, inter_epic, comp_epic = epics[:40], epics[40:90], epics[90:116]
+    specials = by["special"] + by.get("guest", [])  # guest (collaboration) cookies are dealt as specials
+    n_be = n_b - len(by["common"]) - len(specials)
+    n_ie = n_i - len(by["rare"])
+    basic_epic, inter_epic, comp_epic = epics[:n_be], epics[n_be:n_be + n_ie], epics[n_be + n_ie:]
+    assert len(by["legendary"]) + len(by["super-epic"]) == sum(HIGH_SHARE.values()), "HIGH_SHARE must match the high cards"
+    assert len(comp_epic) == n_c - sum(HIGH_SHARE.values()), ("NEW does not match the cookies", len(comp_epic), n_c)
 
-    basic = by["common"] + rng.sample(by["special"] + basic_epic, 51)  # 7 commons open Math
-    inter = rng.sample(by["rare"] + inter_epic, 64)
-    high = rng.sample(by["legendary"] + by["super-epic"], 24)
+    basic = by["common"] + rng.sample(specials + basic_epic, len(specials) + n_be)  # 7 commons open Math
+    inter = rng.sample(by["rare"] + inter_epic, len(by["rare"]) + n_ie)
+    high = rng.sample(by["legendary"] + by["super-epic"], len(by["legendary"]) + len(by["super-epic"]))
     comp_low = comp_epic[:]
 
     order, slots = {}, {}
@@ -167,9 +161,6 @@ def main(playable=None, out_path=None):
     main_rng = rng
     for school in SCHOOLS:
         rng = random.Random(f"{SEED}-english") if school == "english" else main_rng
-        if school == "chinese":
-            for n in LEGACY_ENGLISH_DRAWS:
-                main_rng.choice(range(n))
         subs = ordered_subtopics(school)  # slots are assigned in this order (playable first)
         # the training pages list sub-topics in rewards.json order: English shows the paper's section order
         order[school] = sorted(subs, key=lambda s: s["i"]) if school == "english" else subs
@@ -212,23 +203,6 @@ def main(playable=None, out_path=None):
                 earned.append(slug)
                 slots[key] = {"slug": slug, "dup": False}
 
-    rarity_of_all = {c["slug"]: c["rarity"] for c in cookies}
-    keys_before, old_place = list(slots), {}  # a moved card keeps its old place in rarityOrder
-    for school, gone in RETIRED.items():
-        ids = {r["id"] for r in gone}
-        # the rarest freed card goes to the highest tier (REHOME lists Basic, Intermediate, Competent)
-        rank = {"common": 0, "special": 1, "rare": 2, "epic": 3, "super-epic": 4, "legendary": 5}
-        freed = sorted((v["slug"] for k, v in slots.items() if k.split("|")[0] in ids and not v["dup"]),
-                       key=lambda c: rank[rarity_of_all[c]])
-        assert len(freed) == len(REHOME[school]), ("retired sections freed", freed)
-        for key, slug in zip(REHOME[school], freed):
-            assert slots[key]["dup"], ("REHOME slot already gives a new card", key)
-            old_place[slug] = next(k for k, v in slots.items() if v["slug"] == slug and not v["dup"])
-            slots[key] = {"slug": slug, "dup": False}
-        for k in [k for k in slots if k.split("|")[0] in ids]:
-            del slots[k]
-        order[school] = [s for s in order[school] if s["id"] not in ids]
-
     pins = json.loads(FROZEN.read_text())
     caps_of = {f"{s['id']}|{t}": s["capstone"] for s in order["english"] for t in "bic"}
     freeze_english(slots, pins, {c["slug"]: c["rarity"] for c in cookies}, caps_of)
@@ -240,16 +214,16 @@ def main(playable=None, out_path=None):
     # in this list; Super Epic and Legendary achievements use it too.
     rarity_of = {c["slug"]: c["rarity"] for c in cookies}
     rarity_order = {}
-    place = {v["slug"]: keys_before.index(old_place.get(v["slug"], k)) for k, v in slots.items() if not v["dup"]}
-    for slug in sorted(place, key=place.get):
-        rarity_order.setdefault(rarity_of[slug], []).append(slug)
+    for v in slots.values():
+        if not v["dup"]:
+            rarity_order.setdefault(rarity_of[v["slug"]], []).append(v["slug"])
     out = {"seed": SEED, "order": order, "slots": slots, "milestones": milestones, "rarityOrder": rarity_order}
     (out_path or DATA / "rewards.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
 
     # self-check: every cookie used exactly once as a new card or milestone
     new = [v["slug"] for v in slots.values() if not v["dup"]]
     ms = [s for v in milestones.values() for s in v]
-    assert len(new) == len(set(new)) == 172, len(set(new))
+    assert len(new) == len(set(new)) == n_b + n_i + n_c, len(set(new))
     assert sorted(new + ms) == sorted(c["slug"] for c in cookies)
     ordered = [s for v in rarity_order.values() for s in v]
     assert sorted(ordered) == sorted(new), "rarityOrder must list every non-milestone card exactly once"
