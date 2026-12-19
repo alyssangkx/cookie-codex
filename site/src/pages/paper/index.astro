@@ -2,8 +2,16 @@
 import Base from '../../layouts/Base.astro';
 import { paperTopics, PAPER_SCHOOLS } from '../../lib/train';
 import { MIXES } from '../../lib/pick';
+import { loadBlueprint, coveredMarks, mockMinutes, missingSections, availableSections, MOCK_SUBJECTS } from '../../lib/mock';
 const SUBJECT = { math: 'Math', english: 'English', science: 'Science', chinese: 'Chinese' } as const;
 const schools = PAPER_SCHOOLS.filter((sc) => paperTopics.some((t) => t.school === sc));
+// Mock papers (docs/mock-paper-design.md): the shape of PSLE Paper 2, English and Chinese; numbers come from the blueprints
+const MOCK_NAME = { english: 'English', chinese: 'Chinese' } as const;
+const mocks = MOCK_SUBJECTS.map((id) => {
+  const bp = loadBlueprint(id), marks = coveredMarks(bp);
+  return { id, name: MOCK_NAME[id], marks, total: bp.totalMarks, minutes: mockMinutes(bp, marks), sections: availableSections(bp).length,
+    left: missingSections(bp).map((x) => x.title).join(', ') };
+});
 ---
 <Base title="Practice paper · PSLE training" description="Build a Math, English or Science practice test or exam paper from the topics you choose.">
   <section class="wrap paper">
@@ -50,6 +58,18 @@ const schools = PAPER_SCHOOLS.filter((sc) => paperTopics.some((t) => t.school ==
       <p id="err" class="err" role="alert" hidden>Choose at least one topic.</p>
       <button class="primary" type="submit">Start paper</button>
     </form>
+    <section class="mock" aria-labelledby="mock-h">
+      <h2 id="mock-h">Mock paper</h2>
+      <p class="lede">The shape of PSLE Paper 2: its sections in order, each with its own heading and marks, one clock for the whole paper, and past-paper questions only. You see your marks by section and an AL estimate after you submit.</p>
+      <ul class="mocks">
+        {mocks.map((m) => (
+          <li>
+            <a class="primary" href={`/quiz/?mode=paper&mock=${m.id}`}>{m.name} mock paper</a>
+            <span class="n">{m.sections} sections, {m.marks} of {m.total} marks, {m.minutes} minutes. Not in it yet: {m.left}.</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   </section>
 </Base>
 
@@ -114,6 +134,10 @@ const schools = PAPER_SCHOOLS.filter((sc) => paperTopics.some((t) => t.school ==
 <style>
   .resume { padding: 0.25rem 1rem 0.75rem; border: 2px solid var(--berry); border-radius: var(--radius-card); background: var(--paper); font-weight: 600; }
   .resume-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin: 0; }
+  .mock { margin-top: 2rem; }
+  .mocks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+  .mocks li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; }
+  .mocks a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: var(--radius-control); text-decoration: none; font-family: var(--font-display); background: var(--berry); color: var(--berry-ink); }
   .resume[hidden], .note[hidden] { display: none; }
   .note { color: var(--cocoa-soft); }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
