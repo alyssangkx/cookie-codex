@@ -96,7 +96,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
 </Base>
 
 <script>
-  import { MIN_POOL,
+  import { isUnlimited, MIN_POOL,
     load, save, answer, finishQuiz, mergeRetests, beginQuiz, dayBlock, blockMessage, triesUsedUp, tierOpen, minutesFor,
     QUIZ_SIZE, tierState, poolProgress, TIER_NAME, MILESTONE_NAME, LEFT_BLANK, closeStalePapers, syncParkedStored, holdPassageRetests, revisionDue, type Tier, type SaveV1, type QuizResult,
   PICK_MAX,
@@ -104,7 +104,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
   import { stopLine, stopWord, poolRightText } from '../../lib/section';
   import type { Visual, Figure } from '../../lib/train';
   import { pickTier, pickPool, pickPassage, pickReview, reviewPassages, pickPaper, pickMock, MIXES, type MockPoolItem } from '../../lib/pick';
-  import { loadBlueprint, isMockSubject, mockUnits, unitIndex, mockMinutes, draftSections, draftMarks, scoreMock, bandText, mockOk, missingSections, blueprintVersion, type Blueprint, type DraftSection, type MockResult, type Status } from '../../lib/mock';
+  import { mockOpen, loadBlueprint, isMockSubject, mockUnits, unitIndex, mockMinutes, draftSections, draftMarks, scoreMock, bandText, mockOk, missingSections, blueprintVersion, type Blueprint, type DraftSection, type MockResult, type Status } from '../../lib/mock';
   import { PP_ENABLED, ppSubsFor, poolModeFor, mergePool, tierPoolIds, ppMode, ppFigureHtml, ppBadge, optionLabel, isPoolSub, isStub, isPpId, easierFirst, countingPool, underlineMarks, correctionHtml, type CxMark, type PpFig } from '../../lib/pastpaper';
   import { typedOk, compose, scaffoldHtml } from '../../lib/typed';
   import { wordBox, strikes, passageEnd } from '../../lib/cloze';
@@ -272,7 +272,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
   const PAPER = mode === 'paper';
   if (PAPER) $('quiz').classList.add('paper');
   // a mock paper (docs/mock-paper-design.md): PSLE Paper 2 sections on the paper runner; its own flag, so a WA/SA paper is untouched
-  let MOCK = PAPER && isMockSubject(params.get('mock'));
+  let MOCK = PAPER && isMockSubject(params.get('mock')) && mockOpen(isUnlimited());
   let bp: Blueprint | null = null, msections: DraftSection[] = [], texts: (string | null)[] = [], units: { from: number; to: number }[] = [];
   let mockStatus: Record<string, Status> = {}, mockRes: MockResult | null = null;
   const SEP = '\u001f'; // joins the boxes of one typed answer in the draft

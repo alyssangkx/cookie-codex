@@ -58,7 +58,7 @@ const mocks = MOCK_SUBJECTS.map((id) => {
       <p id="err" class="err" role="alert" hidden>Choose at least one topic.</p>
       <button class="primary" type="submit">Start paper</button>
     </form>
-    <section class="mock" aria-labelledby="mock-h">
+    <section class="mock" id="mock" aria-labelledby="mock-h" hidden>
       <h2 id="mock-h">Mock paper</h2>
       <p class="lede">The shape of PSLE Paper 2: its sections in order, each with its own heading and marks, one clock for the whole paper, and past-paper questions only. You see your marks by section and an AL estimate after you submit.</p>
       <ul class="mocks">
@@ -74,7 +74,9 @@ const mocks = MOCK_SUBJECTS.map((id) => {
 </Base>
 
 <script>
-  import { load, save } from '../../lib/store';
+  import { load, save, isUnlimited } from '../../lib/store';
+  import { mockOpen } from '../../lib/mock';
+  if (mockOpen(isUnlimited())) document.getElementById('mock')!.hidden = false; // the Test Player first (MOCK_LIVE)
   import { loadDraft, draftOwner, draftState, tickPaper, discardDraft, paperSubject, paperDate } from '../../lib/paper';
   const form = document.getElementById('paper-form') as HTMLFormElement;
   // one subject per paper: only the chosen subject's topics show, and only they are sent

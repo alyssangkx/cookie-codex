@@ -8,6 +8,9 @@ import { alBand } from './crumbs.ts';
 export type MockSubject = 'english' | 'chinese';
 export const MOCK_SUBJECTS: readonly MockSubject[] = ['english', 'chinese'];
 export const isMockSubject = (x: unknown): x is MockSubject => x === 'english' || x === 'chinese';
+/** Switched on for every child (owner, 19 Dec 2026: the Test Player tries it first). False: only the unlimited test account. */
+export const MOCK_LIVE = false;
+export const mockOpen = (unlimited: boolean, live = MOCK_LIVE) => live || unlimited;
 
 export interface Section {
   id: string;

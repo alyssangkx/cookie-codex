@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   loadBlueprint, coveredMarks, allMarks, sectionMarks, availableSections, missingSections, blueprintVersion, mockMinutes,
-  draftSections, draftMarks, sectionsMatch, mockOk, mockUnits, unitIndex, scoreMock, mockBand, bandText, cleanMock, isMockSubject,
+  draftSections, draftMarks, sectionsMatch, mockOk, mockUnits, unitIndex, scoreMock, mockBand, bandText, cleanMock, isMockSubject, mockOpen,
   type Blueprint, type Status,
 } from './mock.ts';
 import { pickMock, type MockPoolItem } from './pick.ts';
@@ -337,4 +337,10 @@ test('save: an attempt keeps its mock record through cleanSave, and a bad one is
   const odd = cleanMock({ subject: 'chinese', covered: 58, gained: 99, sections: [{ id: 5, wrong: [1, 'q'] }] })!;
   assert.equal(odd.gained, 58); // never above the covered marks
   assert.deepEqual(odd.sections[0].wrong, ['q']);
+});
+
+test('mock papers open only to the test account until MOCK_LIVE', () => {
+  assert.equal(mockOpen(false, false), false);
+  assert.equal(mockOpen(true, false), true);
+  assert.equal(mockOpen(false, true), true);
 });
