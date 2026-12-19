@@ -48,6 +48,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
         <p id="p-paused-left" role="timer"></p>
         <button id="p-resume" class="primary" type="button">Resume</button>
       </div>
+      <div id="msec" class="msec" hidden></div>
       <div id="qbody">
         <div id="visual" hidden></div>
         <p id="stem" class="stem"></p>
@@ -95,14 +96,15 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
 </Base>
 
 <script>
-  import { MIN_POOL,
+  import { isUnlimited, MIN_POOL,
     load, save, answer, finishQuiz, mergeRetests, beginQuiz, dayBlock, blockMessage, triesUsedUp, tierOpen, minutesFor,
     QUIZ_SIZE, tierState, poolProgress, TIER_NAME, MILESTONE_NAME, LEFT_BLANK, closeStalePapers, syncParkedStored, holdPassageRetests, revisionDue, type Tier, type SaveV1, type QuizResult,
   PICK_MAX,
   } from '../../lib/store';
   import { stopLine, stopWord, poolRightText } from '../../lib/section';
   import type { Visual, Figure } from '../../lib/train';
-  import { pickTier, pickPool, pickPassage, pickReview, reviewPassages, pickPaper, MIXES } from '../../lib/pick';
+  import { pickTier, pickPool, pickPassage, pickReview, reviewPassages, pickPaper, pickMock, MIXES, type MockPoolItem } from '../../lib/pick';
+  import { mockOpen, loadBlueprint, isMockSubject, mockUnits, unitIndex, mockMinutes, draftSections, draftMarks, scoreMock, bandText, mockOk, missingSections, blueprintVersion, type Blueprint, type DraftSection, type MockResult, type Status } from '../../lib/mock';
   import { PP_ENABLED, ppSubsFor, poolModeFor, mergePool, tierPoolIds, ppMode, ppFigureHtml, ppBadge, optionLabel, isPoolSub, isStub, isPpId, easierFirst, countingPool, underlineMarks, correctionHtml, type CxMark, type PpFig } from '../../lib/pastpaper';
   import { typedOk, compose, scaffoldHtml } from '../../lib/typed';
   import { wordBox, strikes, passageEnd } from '../../lib/cloze';
@@ -269,6 +271,11 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
   let rvList: number[] = [], rvAt = 0;
   const PAPER = mode === 'paper';
   if (PAPER) $('quiz').classList.add('paper');
+  // a mock paper (docs/mock-paper-design.md): PSLE Paper 2 sections on the paper runner; its own flag, so a WA/SA paper is untouched
+  let MOCK = PAPER && isMockSubject(params.get('mock')) && mockOpen(isUnlimited());
+  let bp: Blueprint | null = null, msections: DraftSection[] = [], texts: (string | null)[] = [], units: { from: number; to: number }[] = [];
+  let mockStatus: Record<string, Status> = {}, mockRes: MockResult | null = null;
+  const SEP = '\u001f'; // joins the boxes of one typed answer in the draft
 
   const show = (p: 'start' | 'play' | 'done' | 'rv') => ['start', 'play', 'done', 'rv'].forEach((x) => ($(x).hidden = x !== p));
   const stop = (msg: string, links = '<a href="/train/">Back to the Schools</a>') => {
@@ -384,7 +391,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
       $('title').textContent = POOL ? sub.name : `${sub.name}: ${TIER_NAME[tier]}`;
       $('crumbs').innerHTML = `<a href="/train/">Schools</a> › <a href="/train/${sub.school}/">${sub.school[0].toUpperCase() + sub.school.slice(1)}</a> › <a href="/train/${sub.school}/${sub.slug}/">${esc(sub.name)}</a>`;
     } else if (mode === 'paper') {
-      $('title').textContent = 'Practice paper';
+      $('title').textContent = MOCK ? 'Mock paper' : 'Practice paper';
       // a paper already started on this device (by this player): its clock kept running while the page was closed.
       // Long past its time it is put away unscored; otherwise it is resumed when this link is that paper (a reload)
       // or asks to resume, and a different paper waits until the child chooses (never silently replaced).
@@ -400,7 +407,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
         }
         else return draftChoice(draft);
       }
-      if (!paperTopics.length) return stop(`${notice}Choose at least one topic.`, '<a href="/paper/">Build a paper</a>');
+      if (!paperTopics.length && !MOCK) return stop(`${notice}Choose at least one topic.`, '<a href="/paper/">Build a paper</a>');
     } else {
       $('title').textContent = 'Daily Review';
     }
@@ -411,6 +418,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     if (mode === 'tier' && !POOL && !playable[tier]) return stop('This tier has no questions yet.');
     if (mode === 'tier' && !POOL && !tierOpen(s, subId, tier, playable)) return stop(`Clear ${tier === 'i' ? 'Basic' : 'Intermediate'} first.`);
     if (mode === 'tier' && !POOL && triesUsedUp(s, subId, tier)) return stop(`You have had ${sub.tries} tries at this tier today. Try again tomorrow.`);
+    if (MOCK) return initMock();
 
     try {
       const files = mode === 'tier' ? [sub.file] : mode === 'paper' ? paperTopics : meta.files;
@@ -484,9 +492,13 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     startedAt = now;
     if (PAPER) {
       picks = quiz.map(() => null);
+      texts = quiz.map(() => null);
       pclock = newClock(now, mins * 60_000);
       // the draft's ts is the open attempt's ts: the paper's id
-      draft = saveDraft({ v: 1, owner: draftOwner(s0.createdAt), ts: now, rev: 0, topics: paperTopics, mix: mixKey, ids: quiz, picks, at: 0, clock: pclock, mins }, now);
+      const base = { owner: draftOwner(s0.createdAt), ts: now, rev: 0, ids: quiz, picks, at: 0, clock: pclock, mins };
+      draft = saveDraft(MOCK
+        ? { ...base, v: 2, kind: 'mock', subject: bp!.subject, blueprintVersion: blueprintVersion(bp!), sections: msections, topics: msections.map((x) => x.id), mix: 'mock', texts }
+        : { ...base, v: 1, topics: paperTopics, mix: mixKey }, now);
       if (!draft) { // lost a race with another tab: undo this paper's open record and offer that one instead
         s0.attempts = s0.attempts.filter((a) => !(a.open && a.ts === now));
         save(s0);
@@ -533,6 +545,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     i = Math.min(Math.max(0, at), quiz.length - 1);
     over = false; wrongs = []; score = 0;
     inQuiz = new Set(quiz);
+    if (MOCK) { units = mockUnits(quiz, wholeGroup); i = unitStart(i); }
     $('leave-title').textContent = 'Leave this paper?';
     $('leave-msg').textContent = 'Your answers are kept, but the clock keeps running. Open Practice paper again to finish it.';
     history.pushState({ quiz: 1 }, ''); // a back press lands here first, so the leave guard can ask
@@ -546,6 +559,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
   }
 
   async function resumePaper(d: PaperDraft) {
+    if (d.kind === 'mock') return resumeMock(d);
     paperTopics = d.topics.filter((t) => meta.files.includes(t));
     mixKey = Object.hasOwn(MIXES, d.mix) ? d.mix : 'wa';
     paperMix = MIXES[mixKey];
@@ -577,8 +591,73 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     playPaper(at < 0 ? left.length - 1 : at);
   }
 
-  /** The link is the same paper as the draft (a reload of it): same topics and mix. */
-  const isThisPaper = (d: PaperDraft) => !!paperTopics.length && mixKey === d.mix
+  /** The picked mock questions' text and pictures, 15 a call (ppfetch.ts). A mock paper is past-paper questions only, so
+   * there is nothing to fall back to: any failure stops it with a reason ('' when ready). */
+  async function loadMockItems(ids: string[]): Promise<string> {
+    const { fetchItems } = await import('../../lib/ppfetch');
+    const r = await fetchItems(ids, (x) => x); // topic = the sub-topic id
+    if (!('items' in r)) return r.error === 'daily_limit' ? 'You have answered a lot of past-paper questions today. They open again tomorrow.' : 'Past-paper questions could not load. Check your connection and try again.';
+    if (!r.items.every(mockOk)) return 'A question of this paper could not be shown. Please try again.';
+    byId = new Map(r.items.map((q) => [q.id, q as Q]));
+    indexMembers();
+    return '';
+  }
+
+  /** A new mock paper: the pools of its sections' sub-topics (ids only), the draw (pickMock), then the picked questions' text. */
+  async function initMock() {
+    const back = '<a href="/paper/">Practice paper</a>';
+    bp = loadBlueprint(params.get('mock') as 'english' | 'chinese');
+    $('quiz').classList.add('mock');
+    try {
+      const { fetchPool } = await import('../../lib/ppfetch');
+      const pool = await fetchPool([...new Set(bp.sections.filter((x) => x.available).flatMap((x) => x.subTopics))], (x) => x);
+      if (pool === null) return stop('Past-paper questions could not load, and a mock paper uses nothing else. Check your connection and try again.', back);
+      const cur = holdPassageRetests(pool.filter((q) => q.group).map((q) => q.id)); // pending passage retests are held (ADR 0015)
+      const by: Record<string, MockPoolItem[]> = {};
+      for (const q of pool) (by[q.sub] ??= []).push({ id: q.id, group: q.group, seq: q.seq });
+      msections = draftSections(bp, pickMock(bp, by, cur.questions, Date.now()));
+      quiz = msections.flatMap((x) => x.ids);
+      if (!quiz.length) return stop('There are not enough past-paper questions for a mock paper right now. Try again later.', back);
+      const why = await loadMockItems(quiz);
+      if (why) return stop(why, back);
+    } catch (e) {
+      return stop((e as Error).message, back);
+    }
+    const marks = draftMarks(msections);
+    mins = mockMinutes(bp, marks, load().settings.extraTime ? 1.5 : 1);
+    const zh = (t: string) => (/[\u3400-\u9fff]/.test(t) ? ' lang="zh-Hans"' : '');
+    const left = missingSections(bp).map((x) => x.title);
+    $('start-info').innerHTML = `<p><strong>${esc(bp.paper)}</strong>: ${quiz.length} questions, ${marks} marks, ${mins} minutes. Past-paper questions in the order of the real paper. `
+      + 'Answer them all, then submit; you see your marks by section and the ones to fix after you submit. You can pause once, for up to 10 minutes.</p>'
+      + `<ol class="msec-list">${msections.map((x) => `<li><span${zh(x.title)}>${esc(x.title)}</span> · ${x.ids.length} question${x.ids.length === 1 ? '' : 's'} · ${x.marks} mark${x.marks === 1 ? '' : 's'}</li>`).join('')}</ol>`
+      + (left.length ? `<p class="note">Not in this paper yet: ${esc(left.join(', '))}. The score is out of ${marks} marks, and the AL band is an estimate.</p>` : '');
+    $('start-btn').hidden = false;
+    show('start');
+  }
+
+  /** A mock paper from its draft after a reload: the sections and marks are the draft's own; the text is fetched again by id. */
+  async function resumeMock(d: PaperDraft) {
+    MOCK = true;
+    bp = loadBlueprint(d.subject!);
+    $('quiz').classList.add('mock');
+    const running = () => !handInChosen && draftState(d.clock, Date.now()) === 'live'; // a due paper is handed in with what loaded
+    try {
+      const why = await loadMockItems(d.ids);
+      if (why) return stop(`${why} ${running() ? KEPT : due(false)}`);
+    } catch (e) { return stop((e as Error).message); }
+    notice = '';
+    msections = d.sections!;
+    quiz = d.ids.slice();
+    picks = d.picks.map((p, k) => (typeof p === 'number' && p >= 0 && p < byId.get(d.ids[k])!.options.length ? p : null));
+    texts = d.texts!.slice();
+    pclock = { ...d.clock, pauseTaken: d.clock.pauseTaken ?? (d.clock.pauseUsed > 0 || !!d.clock.pausedAt) };
+    startedAt = d.ts; mins = d.mins;
+    $('title').textContent = 'Mock paper (resumed)';
+    playPaper(Math.min(Math.max(0, d.at ?? 0), quiz.length - 1));
+  }
+
+  /** The link is the same paper as the draft (a reload of it): same topics and mix (a mock paper: the same subject). */
+  const isThisPaper = (d: PaperDraft) => d.kind === 'mock' ? MOCK && params.get('mock') === d.subject : !MOCK && !!paperTopics.length && mixKey === d.mix
     && [...paperTopics].sort().join() === [...d.topics].sort().join();
 
   /** Put the draft away unscored: no result, no retests; its own open record (by ts) is closed at once. */
@@ -636,7 +715,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
   /** Keep the draft in step; a stale tab (another tab wrote or submitted) stops here. */
   function persist() {
     if (!draft) return;
-    const next = saveDraft({ ...draft, ids: quiz, picks, at: i, clock: pclock });
+    const next = saveDraft({ ...draft, ids: quiz, picks, ...(MOCK ? { texts } : {}), at: i, clock: pclock });
     if (next) { draft = next; return; }
     over = true;
     clearInterval(tick);
@@ -670,6 +749,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
   function showPaused(on: boolean) {
     $('p-paused').hidden = !on;
     $('qbody').hidden = on;
+    $('msec').hidden = on || !MOCK || !$('msec').innerHTML;
     $('pnav').hidden = on;
     $<HTMLButtonElement>('p-sheet').disabled = on;
     if (on) toggleSheet(false);
@@ -681,29 +761,126 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     $('p-sheet').setAttribute('aria-expanded', String(open));
   }
 
+  // a mock paper: a set read as one passage is one screen (units), so Back and Next move by screen
+  const unitStart = (k: number) => units[unitIndex(units, k)]?.from ?? k;
+  const unitEnd = (k: number) => units[unitIndex(units, k)]?.to ?? k + 1;
+  const secIndexOf = (id: string) => msections.findIndex((x) => x.ids.includes(id));
+  const isDone = (k: number) => picks[k] != null || !!texts[k]?.trim();
+  const blankN = () => quiz.reduce((n, _, k) => n + (isDone(k) ? 0 : 1), 0);
+
   function drawSheet() {
-    const b = blanks(picks);
+    const b = blankN();
     $('p-sheet').textContent = `Sheet · ${quiz.length - b}/${quiz.length} done`;
-    $('p-grid').innerHTML = quiz.map((_, k) => `<button type="button" class="cell${picks[k] != null ? ' done' : ''}${k === i ? ' cur' : ''}" data-j="${k}"`
-      + ` aria-label="Question ${k + 1}, ${picks[k] != null ? 'answered' : 'blank'}"${k === i ? ' aria-current="true"' : ''}>${k + 1}</button>`).join('')
-      + `<p class="legend">${quiz.length - b} answered, ${b} blank. Tap a number to go there.</p>`;
+    const cur = MOCK ? units[unitIndex(units, i)] ?? { from: i, to: i + 1 } : { from: i, to: i + 1 };
+    const cell = (k: number) => { const here = k >= cur.from && k < cur.to;
+      return `<button type="button" class="cell${isDone(k) ? ' done' : ''}${here ? ' cur' : ''}" data-j="${k}"`
+        + ` aria-label="Question ${k + 1}, ${isDone(k) ? 'answered' : 'blank'}"${here ? ' aria-current="true"' : ''}>${k + 1}</button>`; };
+    let cells = '', n = 0;
+    if (MOCK) for (const sec of msections) cells += `<p class="legend sec-h"${/[\u3400-\u9fff]/.test(sec.title) ? ' lang="zh-Hans"' : ''}>${esc(sec.title)}</p>` + sec.ids.map(() => cell(n++)).join('');
+    else cells = quiz.map((_, k) => cell(k)).join('');
+    $('p-grid').innerHTML = cells + `<p class="legend">${quiz.length - b} answered, ${b} blank. Tap a number to go there.</p>`;
+  }
+
+  /** A mock paper's section header: its place, marks, title and instruction (the printed heading of the real paper). */
+  function mockHeader(q: Q) {
+    const si = secIndexOf(q.id), sec = msections[si], el = $('msec');
+    if (!sec) { el.hidden = true; el.innerHTML = ''; return; }
+    const zh = /[\u3400-\u9fff]/.test(sec.title) ? ' lang="zh-Hans"' : '';
+    el.innerHTML = `<p class="msec-n">Section ${si + 1} of ${msections.length} · ${sec.marks} mark${sec.marks === 1 ? '' : 's'}</p>`
+      + `<h2 class="msec-t"${zh}>${esc(sec.title)}</h2><p class="msec-i"${zh}>${esc(sec.instruction)}</p>`;
+    el.hidden = false;
+    if (/^chi-/.test(q.sub)) { (window as unknown as { ccxZh?: () => void }).ccxZh?.(); loadGloss(); }
   }
 
   function renderPaper() {
     const q = byId.get(quiz[i])!;
+    setUi = null;
+    answered = false;
+    $('options').classList.remove('many', 'typed', 'set');
+    if (MOCK) mockHeader(q);
+    if (MOCK && isWhole(q)) renderPassage(); // a typed cloze: every blank on one screen
+    else if (MOCK && isSetQ(q)) renderSet(); // an MCQ set (cloze chips, dialogue, visual text): one screen
+    else renderSingle(q);
+    if (MOCK) mockRestore(q);
+    const last = (MOCK ? unitEnd(i) : i + 1) >= quiz.length;
+    $<HTMLButtonElement>('p-prev').disabled = i === 0;
+    $<HTMLButtonElement>('p-next').disabled = last;
+    $('p-submit').classList.toggle('primary', last);
+    drawSheet();
+    updatePauseBtn();
+  }
+
+  function renderSingle(q: Q) {
     $('count').textContent = `Question ${i + 1} of ${quiz.length}`;
     $('nocalc').hidden = q.calc !== false;
     $('visual').hidden = !q.visual;
     $('visual').innerHTML = q.visual ? visualCard(q.visual) : '';
     $('stem').innerHTML = stemHtml(q);
-    $('options').classList.remove('many');
+    if (MOCK && q.typed) { // a typed answer (Synthesis): the boxes of its answer line, marked after the final submit
+      $('options').classList.add('typed');
+      $('options').innerHTML = `<p class="typed-line">${scaffoldHtml(q.typed.scaffold, esc)}</p>`;
+      $('feedback').hidden = true;
+      $('next').hidden = true;
+      return;
+    }
     $('options').innerHTML = q.options.map((o, k) => `<button type="button" class="opt${picks[i] === k ? ' sel' : ''}" data-k="${k}" aria-pressed="${picks[i] === k}">`
       + `<span class="letter">${optionLabel(q, k)}</span> <span>${fmt(o)}</span></button>`).join('');
-    $<HTMLButtonElement>('p-prev').disabled = i === 0;
-    $<HTMLButtonElement>('p-next').disabled = i + 1 >= quiz.length;
-    $('p-submit').classList.toggle('primary', i + 1 >= quiz.length);
-    drawSheet();
-    updatePauseBtn();
+  }
+
+  /** Put the saved answers back on a mock screen (after a reload, or going Back to it). */
+  function mockRestore(q: Q) {
+    const ui = setUi;
+    if (ui) {
+      ui.run.forEach((id) => {
+        const o = byId.get(id)!, k = picks[quiz.indexOf(id)];
+        if (k == null || o.seq == null) return;
+        const p = ui.kind === 'dialogue' ? ui.phrases.indexOf(o.options[k]) : k;
+        if (p >= 0) ui.picks.set(o.seq, p);
+      });
+      return paintSetPicks(ui);
+    }
+    const cz = [...$('stem').querySelectorAll<HTMLInputElement>('input.cz')];
+    if (cz.length) { for (const b of cz) b.value = texts[quiz.indexOf(b.dataset.id ?? '')] ?? ''; czStrikes(); return; }
+    if (q.typed) {
+      const parts = (texts[i] ?? '').split(SEP);
+      $('options').querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.typed-box').forEach((b, k) => { b.value = texts[i] ? parts[k] ?? '' : ''; });
+    }
+  }
+  /** The chosen options of a set on screen: chips and list buttons pressed, the dialogue repainted. */
+  function paintSetPicks(ui: SetUi) {
+    if (ui.kind === 'dialogue') return dlgPaint();
+    for (const [seq, k] of ui.picks) {
+      const bs = ui.kind === 'chips' ? $('stem').querySelectorAll<HTMLButtonElement>(`.chip[data-seq="${seq}"]`) : $('options').querySelectorAll<HTMLButtonElement>(`button[data-sk="${seq}"]`);
+      bs.forEach((b) => {
+        const on = Number(b.dataset.k) === k;
+        b.setAttribute('aria-pressed', String(on));
+        b.classList.toggle('sel', on);
+        b.classList.toggle('off', !on && ui.kind === 'chips');
+      });
+    }
+  }
+  /** A pick on a set screen goes to the paper's picks (option index of each question), then the draft. */
+  function mockSet(ui: SetUi) {
+    ui.run.forEach((id) => {
+      const o = byId.get(id)!, p = ui.picks.get(o.seq!), k = quiz.indexOf(id);
+      const idx = p == null ? -1 : ui.kind === 'dialogue' ? optionIndex(o.options, ui.phrases[p]) : p;
+      picks[k] = idx >= 0 ? idx : null;
+    });
+    persist();
+    if (!over) drawSheet();
+  }
+  /** Typed answers on screen (a cloze passage's blanks, or an answer line) go to the paper's texts, then the draft. */
+  function mockTyped() {
+    const q = byId.get(quiz[i]);
+    if (!q || over) return;
+    const cz = [...$('stem').querySelectorAll<HTMLInputElement>('input.cz')];
+    if (cz.length) { for (const b of cz) { const k = quiz.indexOf(b.dataset.id ?? ''); if (k >= 0) texts[k] = b.value.trim() ? b.value : null; } }
+    else if (q.typed) {
+      const parts = [...$('options').querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.typed-box')].map((b) => b.value);
+      texts[i] = parts.some((x) => x.trim()) ? parts.join(SEP) : null;
+    } else return;
+    persist();
+    if (!over) drawSheet();
   }
 
   /** Choose (or change) an answer. Nothing says right or wrong until the paper is submitted. */
@@ -721,7 +898,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
 
   function goTo(j: number) {
     if (over || pclock.pausedAt || j < 0 || j >= quiz.length) return;
-    i = j;
+    i = MOCK ? unitStart(j) : j;
     persist();
     if (over) return;
     renderPaper();
@@ -804,7 +981,17 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
 
   function renderRv() {
     const k = rvList[rvAt], q = byId.get(quiz[k])!, p = picks[k];
-    $('rv-count').textContent = `${rvAt + 1} of ${rvList.length} · Question ${k + 1}`;
+    const sec = MOCK ? msections[secIndexOf(q.id)] : undefined;
+    $('rv-count').textContent = `${rvAt + 1} of ${rvList.length} · ${sec ? `${sec.title} · ` : ''}Question ${k + 1}`;
+    if (q.typed) { // a typed answer: what was written, then the model answer (never options)
+      const mine = texts[k]?.trim() ? compose(q.typed.scaffold, texts[k]!.split(SEP)) : '';
+      $('rv-body').innerHTML = (q.visual ? visualCard(q.visual) : '') + `<p class="stem">${stemHtml(q, true)}</p><div class="feedback">`
+        + `<p class="verdict bad">${mine ? `You wrote: ${esc(mine)}` : 'You left this blank.'}</p>`
+        + (reasonSaysAnswer(q) ? '' : `<p class="typed-model"><strong>Answer:</strong> ${fmt(q.typed.accept[0])}</p>`) + stepsHtml(q, q.seq ?? null) + reportHtml(q) + '</div>';
+      $<HTMLButtonElement>('rv-prev').disabled = rvAt === 0;
+      $('rv-next').textContent = rvAt + 1 < rvList.length ? 'Next' : 'Back to results';
+      return;
+    }
     const opts = q.options.map((o, j) => `<div class="opt${j === q.answer ? ' right' : j === p ? ' wrong' : ''}"><span class="letter">${optionLabel(q, j)}</span> <span>${fmt(o)}</span></div>`).join('');
     $('rv-body').innerHTML = (q.visual ? visualCard(q.visual) : '')
       + `<p class="stem">${stemHtml(q, true)}</p><div class="options">${opts}</div><div class="feedback">`
@@ -814,7 +1001,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     $('rv-next').textContent = rvAt + 1 < rvList.length ? 'Next' : 'Back to results';
   }
   function openReview() {
-    rvList = reviewList(quiz.map((id) => byId.get(id)!.answer), picks);
+    rvList = MOCK ? quiz.flatMap((id, k) => (mockStatus[id] === 'right' ? [] : [k])) : reviewList(quiz.map((id) => byId.get(id)!.answer), picks);
     if (!rvList.length) return;
     rvAt = 0;
     renderRv();
@@ -891,9 +1078,9 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
   // ---- Grammar / Comprehension Cloze answered whole (owner, 24 Nov 2026): every blank of the passage typed in place, one
   // Submit marks them all (each blank still its own question: score, retests); the Grammar Cloze word box is a grid whose
   // words strike through as the child ticks them (a note for a word not in the box or already used, never refused)
-  const isWhole = (q: Q) => !PAPER && !!q.typed && !q.typed.scaffold && !!q.group && q.seq != null && WHOLE.has(q.sub);
+  const isWhole = (q: Q) => (!PAPER || MOCK) && !!q.typed && !q.typed.scaffold && !!q.group && q.seq != null && WHOLE.has(q.sub);
   /** An MCQ question of a passage set (any subject): its set is one screen with one Submit (renderSet). */
-  const isSetQ = (q: Q) => !PAPER && !q.typed && !!q.group && q.seq != null;
+  const isSetQ = (q: Q) => (!PAPER || MOCK) && !q.typed && !!q.group && q.seq != null;
   const wholeGroup = (id: string) => { const o = byId.get(id); return o && (isWhole(o) || isSetQ(o)) ? o.group! : null; };
   let runEnd = 0, czWarned = false, czTicks = 0;
   /** A passage's blanks not in this quiz -> their answers (a blank never fetched has none: it stays a blank). */
@@ -967,7 +1154,8 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     $('stem').innerHTML = wordGrid(words) + ppBadge(q) + html + ppFigsHtml(q, false);
     $('options').classList.remove('many');
     $('options').classList.add('typed');
-    $('options').innerHTML = `<p class="typed-hint" aria-live="polite"></p><button type="button" class="primary cz-submit">Submit all ${run.length} answer${run.length === 1 ? '' : 's'}</button>`;
+    $('options').innerHTML = MOCK ? '<p class="typed-hint" aria-live="polite"></p>' // a mock paper is submitted once, at the end
+      : `<p class="typed-hint" aria-live="polite"></p><button type="button" class="primary cz-submit">Submit all ${run.length} answer${run.length === 1 ? '' : 's'}</button>`;
     $('feedback').hidden = true;
     $('next').hidden = true;
     pinHeight();
@@ -1107,7 +1295,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     $('visual').innerHTML = sharedVis ? visualCard(q.visual!) : '';
     $('feedback').hidden = true;
     $('next').hidden = true;
-    const submit = `<p class="set-hint" aria-live="polite"></p><button type="button" class="primary set-submit">Submit all ${run.length} answer${run.length === 1 ? '' : 's'}</button>`;
+    const submit = MOCK ? '' : `<p class="set-hint" aria-live="polite"></p><button type="button" class="primary set-submit">Submit all ${run.length} answer${run.length === 1 ? '' : 's'}</button>`;
     const opts = $('options');
     opts.classList.remove('many', 'typed');
     opts.classList.add('set');
@@ -1163,6 +1351,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     ui.sel = null;
     ui.warned = false;
     dlgPaint();
+    if (MOCK) mockSet(ui);
     const nx = nextEmpty(ui.run.map((id) => byId.get(id)!.seq!), ui.picks, seq);
     ($('stem').querySelector<HTMLElement>(nx != null ? `.dblank[data-seq="${nx}"]` : '.dblank:last-of-type') ?? $('stem')).focus({ preventScroll: true });
     if (nx == null) $('options').querySelector<HTMLElement>('.set-submit')?.focus({ preventScroll: true });
@@ -1177,7 +1366,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     const ui = setUi;
     if (!ui || answered) return;
     if (ui.sel != null) return dlgPlace(ui.sel, seq);
-    if (ui.picks.has(seq)) { ui.picks = unplace(ui.picks, seq); ui.warned = false; dlgPaint(); } // a filled blank sends its phrase back
+    if (ui.picks.has(seq)) { ui.picks = unplace(ui.picks, seq); ui.warned = false; dlgPaint(); if (MOCK) mockSet(ui); } // a filled blank sends its phrase back
   }
   /** A chip (cloze) or an option button (list): this blank or question now holds that option. */
   function setPickOption(seq: number, k: number, from: HTMLElement) {
@@ -1185,6 +1374,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     if (!ui || answered) return;
     ui.picks = pickBlank(ui.picks, seq, k);
     ui.warned = false;
+    if (MOCK) mockSet(ui);
     const scope = from.closest<HTMLElement>('.chips, .set-opts')!;
     scope.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       const on = Number(b.dataset.k) === k;
@@ -1321,7 +1511,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
 
   /** A typed answer (migration 015): every box filled, the sentence it makes compared with the accepted answers (typed.ts). */
   function chooseTyped() {
-    if (answered || over) return;
+    if (answered || over || MOCK) return; // a mock paper marks typed answers once, at the final submit
     const q = byId.get(quiz[i])!;
     if (!q.typed) return;
     const boxes = [...document.querySelectorAll<HTMLInputElement>('#stem .typed-box, #options .typed-box')]; // in the passage or below
@@ -1404,6 +1594,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     if (!draft || !draftCurrent(draft)) {
       return stop('This paper was already submitted in another tab or window.', '<a href="/paper/">Build another paper</a>');
     }
+    if (MOCK) return submitMock(timeUp);
     const now = Date.now();
     pclock = endPause(pclock, now);
     const s: SaveV1 = load();
@@ -1429,6 +1620,52 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     results(s, res, timeUp ? `<p>Time's up! The paper was handed in for you${b ? ` with ${b} question${b === 1 ? '' : 's'} blank` : ''}.</p>` : '');
   }
 
+  /**
+   * Submit a mock paper: every answer is marked now (MCQ by option, typed by typedOk) and goes through the same answer() as a
+   * paper, so wrong and blank answers are due again in 1, 3 and 7 days (a wrong passage-set answer is held, ADR 0015). The
+   * score is marks gained over the marks of the paper; the attempt keeps the marks by section (mock.ts).
+   */
+  function submitMock(timeUp: boolean) {
+    const now = Date.now();
+    pclock = endPause(pclock, now);
+    const s: SaveV1 = load();
+    wrongs = []; score = 0; mockStatus = {}; filledBlanks.clear();
+    let retests = 0;
+    quiz.forEach((id, k) => {
+      const q = byId.get(id)!;
+      let ok = false, blank: boolean, typed: string | undefined, chose = -1;
+      if (q.typed) {
+        blank = !texts[k]?.trim();
+        const parts = blank ? [] : texts[k]!.split(SEP);
+        if (!blank) { typed = compose(q.typed.scaffold, parts); ok = typedOk(q.typed.scaffold, parts, q.typed.accept); }
+      } else {
+        chose = picks[k] ?? -1;
+        blank = picks[k] == null;
+        ok = picks[k] === q.answer;
+      }
+      mockStatus[id] = ok ? 'right' : blank ? 'blank' : 'wrong';
+      const given = ok ? undefined : blank ? (timeUp ? undefined : LEFT_BLANK) : q.typed ? clip(typed!) : q.options[chose];
+      if (answer(s, id, ok, now, true, given, shortRetest(id), !!passage(id))) retests++;
+      if (ok) score++;
+      else wrongs.push({ q, chose, typed, tag: blank ? (timeUp ? 'ran_out_of_time' : 'blank') : q.typed ? 'typed' : q.explain[chose]?.tag ?? 'wrong' });
+      if (q.group && q.seq != null) { // a passage's blanks read as the correct text in the review
+        if (!filledBlanks.has(q.group)) filledBlanks.set(q.group, new Map());
+        filledBlanks.get(q.group)!.set(q.seq, { t: ok && typed ? typed : q.typed ? q.typed.accept[0] : q.options[q.answer], ok });
+      }
+    });
+    clearDraft(); draft = null;
+    paperUsed = timeUsed(pclock, startedAt, now);
+    mockRes = scoreMock(msections, mockStatus, bp!.subject, missingSections(bp!).length > 0);
+    const res = finishQuiz(s, {
+      mode, topics: msections.map((x) => x.id), score: mockRes.gained, total: mockRes.covered, ms: paperUsed, tags: wrongs.map((w) => w.tag), mock: mockRes,
+    }, rewardFor, now, {}, startedAt, { eco, retests, paperTopics: quiz.map((id) => msections[secIndexOf(id)]?.id ?? '').filter(Boolean) }); // each section is a topic for the Legendary rule; {}: no tier clears
+    mergeRetests(s, Object.fromEntries(quiz.map((id) => [id, byId.get(id)!.sub])), quiz);
+    closeStalePapers(s, now);
+    save(s);
+    const b = blankN();
+    results(s, res, timeUp ? `<p>Time's up! The paper was handed in for you${b ? ` with ${b} question${b === 1 ? '' : 's'} blank` : ''}.</p>` : '');
+  }
+
   // Growth-mindset line (encourage.ts): Chinese-subject results show the Chinese line, with the English under it in Term 1
   const isZh = () => mode === 'tier' ? sub.school === 'chinese' : quiz.length > 0 && quiz.every((id) => byId.get(id)?.sub.startsWith('chi-'));
   function cheerHtml(s: SaveV1) {
@@ -1438,8 +1675,20 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     return `<p class="cheer" lang="zh-Hans">${esc(l.zh)}</p>${bilingual() ? `<p class="cheer-en" lang="en">${esc(l.en)}</p>` : ''}`;
   }
 
+  /** A mock paper's result: marks by section, the total over the marks covered, and the AL band (an estimate while sections are missing). */
+  function mockResultHtml(r: MockResult) {
+    const zh = (t: string) => (/[\u3400-\u9fff]/.test(t) ? ' lang="zh-Hans"' : '');
+    const pct = r.covered ? Math.round((100 * r.gained) / r.covered) : 0;
+    const left = missingSections(bp!).map((x) => x.title);
+    return `<p class="verdict${pct >= 80 ? ' good' : ''}">${r.gained} of ${r.covered} marks (${pct}%). ${esc(bandText(r, left))}.</p>`
+      + `<table class="per-topic"><tr><th>Section</th><th>Marks</th><th>Left blank</th></tr>${r.sections.map((x) =>
+        `<tr><td${zh(x.title)}>${esc(x.title)}</td><td>${x.gained} / ${x.marks}</td><td>${x.blank}</td></tr>`).join('')}`
+      + `<tr><th>Total</th><th>${r.gained} / ${r.covered}</th><th>${r.sections.reduce((n, x) => n + x.blank, 0)}</th></tr></table>`
+      + (left.length ? `<p class="note">${esc(left.join(', '))} ${left.length === 1 ? 'is' : 'are'} not in this paper yet, so the score is out of ${r.covered} marks.</p>` : '');
+  }
+
   function results(s: SaveV1, res: QuizResult, note: string) {
-    $('score').textContent = `${score} / ${quiz.length}`;
+    $('score').textContent = MOCK && mockRes ? `${mockRes.gained} / ${mockRes.covered} marks` : `${score} / ${quiz.length}`;
     // Crumbs earned sit next to the encouragement line (owner's economy, 20 Nov 2026)
     const gain = res.crumbs ? `<span class="crumb-gain" title="Crumbs: spend them in the Shop">+${res.crumbs} Crumb${res.crumbs === 1 ? '' : 's'} <small>(${balanceOf(s)} in all)</small></span>` : '';
     const head = document.getElementById('crumb-bal'); // the header balance was read when the page loaded
@@ -1457,11 +1706,12 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     }
     if (mode === 'paper') {
       html += `<p class="ptime">Time used: ${mmss(paperUsed)} of ${mins}:00${pclock.pauseUsed >= 1000 ? ` · paused for ${mmss(pclock.pauseUsed)}` : ''}</p>`;
+      if (MOCK && mockRes) html += mockResultHtml(mockRes);
       const per = new Map<string, [number, number]>();
-      quiz.forEach((id) => { const t = byId.get(id)!.topic!; const v = per.get(t) ?? [0, 0]; v[1]++; per.set(t, v); });
+      if (!MOCK) quiz.forEach((id) => { const t = byId.get(id)!.topic!; const v = per.get(t) ?? [0, 0]; v[1]++; per.set(t, v); });
       const wrongIds = new Set(wrongs.map((w) => w.q.id));
-      quiz.forEach((id) => { if (!wrongIds.has(id)) per.get(byId.get(id)!.topic!)![0]++; });
-      html += `<table class="per-topic"><tr><th>Topic</th><th>Score</th></tr>${[...per].map(([t, [c, n]]) =>
+      if (!MOCK) quiz.forEach((id) => { if (!wrongIds.has(id)) per.get(byId.get(id)!.topic!)![0]++; });
+      if (!MOCK) html += `<table class="per-topic"><tr><th>Topic</th><th>Score</th></tr>${[...per].map(([t, [c, n]]) =>
         `<tr><td>${esc(meta.topicNames[t] ?? t)}</td><td>${c} / ${n}</td></tr>`).join('')}</table>`;
       if (wrongs.length) {
         const blank = wrongs.some((w) => w.chose < 0);
@@ -1549,7 +1799,9 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
     delete t.dataset.ticked;
     czWarned = false;
     czStrikes();
+    if (MOCK) mockTyped();
   });
+  $('options').addEventListener('input', (e) => { if (MOCK && (e.target as HTMLElement).classList.contains('typed-box')) mockTyped(); });
 
   // a held Enter: its repeats must not press Next (focused after Check) and skip the feedback unseen
   $('next').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.repeat) e.preventDefault(); });
@@ -1564,7 +1816,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
   });
   // papers: move freely, change answers, pause once, submit when ready
   $('p-prev').addEventListener('click', () => goTo(i - 1));
-  $('p-next').addEventListener('click', () => goTo(i + 1));
+  $('p-next').addEventListener('click', () => goTo(MOCK ? unitEnd(i) : i + 1));
   $('p-sheet').addEventListener('click', () => toggleSheet($('p-grid').hidden));
   $('p-grid').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-j]');
@@ -1588,7 +1840,7 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
   });
   $('p-submit').addEventListener('click', () => {
     if (over) return;
-    const b = blanks(picks);
+    const b = blankN();
     $('submit-title').textContent = b ? `${b} question${b === 1 ? ' is' : 's are'} blank` : 'Submit your paper?';
     $('submit-msg').textContent = b ? 'Submit anyway? You cannot change your answers after submitting.' : 'You cannot change your answers after submitting.';
     ask('submit-dlg', 'submit-stay', 'submit-go').then((go) => { if (go) finish(); });
@@ -1872,6 +2124,14 @@ const data = JSON.stringify(meta).replace(/</g, '\\u003c');
   .quiz .qfig-set .qfig-pp img { border: 1px solid var(--crust); }
   .quiz .qfig-again summary { cursor: pointer; font-weight: 700; color: var(--berry); line-height: 1.4; padding: 0.35rem 0; }
   .quiz .qfig-again[open] summary { margin-bottom: 0.4rem; }
+  /* a mock paper: the printed heading of each section, and the section list on the start screen */
+  .quiz .msec { margin: 0.75rem 0 0.25rem; padding: 0.5rem 0.9rem; border-left: 4px solid var(--berry, #a52a45); background: var(--plate, #f6ece0); border-radius: 0 var(--radius-control, 8px) var(--radius-control, 8px) 0; }
+  .quiz .msec[hidden] { display: none; }
+  .quiz .msec-n { margin: 0; font-size: 0.85rem; color: var(--cocoa-soft, #8a6a52); }
+  .quiz .msec-t { margin: 0.1rem 0; font-size: 1.25rem; }
+  .quiz .msec-i { margin: 0; }
+  .quiz .msec-list { padding-left: 1.4rem; line-height: 1.7; }
+  .quiz .p-grid .sec-h { font-weight: 600; color: var(--cocoa, #3b2a1f); margin-top: 0.5rem; }
   .quiz .per-topic { border-collapse: collapse; margin: 0.5rem 0 1rem; }
   .quiz .per-topic td, .quiz .per-topic th { border-bottom: 1px solid var(--crust); padding: 0.25rem 0.75rem 0.25rem 0; text-align: left; }
   /* papers: answer sheet, pause, free navigation; the result line; the wrong-answer review */

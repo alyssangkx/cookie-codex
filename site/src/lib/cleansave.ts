@@ -3,6 +3,7 @@
 // number in range, every string a string, malformed entries dropped. It never writes storage and changes no save rules;
 // store.ts load()/migrations stay as they are. Use it before rendering a save into HTML.
 import { fresh, TIERS, QUIZ_CAP_MAX, PICK_MAX, RQ_MAX, ASSIGN_HREF, ASSIGN_MAX, type SaveV1, type Tier, type TierState, type Attempt, CUTOFF_RE } from './store.ts';
+import { cleanMock } from './mock.ts';
 import { CRUMB_WHYS, LEDGER_MAX, type Crumbs, type CrumbWhy, type LedgerEntry, type Purchase } from './crumbs.ts';
 
 type Obj = Record<string, unknown>;
@@ -47,6 +48,7 @@ function cleanAttempt(v: unknown): Attempt | null {
   const t = tier(a.tier); if (t) out.tier = t;
   if (Array.isArray(a.topics)) out.topics = strs(a.topics, 100);
   if (a.open === true) out.open = true;
+  const mock = cleanMock(a.mock); if (mock) out.mock = mock;
   return out;
 }
 

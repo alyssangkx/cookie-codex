@@ -2,6 +2,7 @@
 // draft rules, so the quiz page stays thin and the rules are tested. The draft lives in store.ts's kv (never in
 // the save), so there is no schema change and an old tab never meets a field it cannot read.
 import { kv, closeOpenPaper, type SaveV1 } from './store.ts';
+import { sectionsMatch, isMockSubject, type DraftSection, type MockSubject } from './mock.ts';
 
 /** One pause per paper, up to 10 minutes. */
 export const PAUSE_MAX = 10 * 60_000;
@@ -73,20 +74,27 @@ export const paperOk = (q: { options: unknown[]; group?: string }) => q.options.
 // ------------------------------------------------------------------ draft (resume after a reload or a locked phone)
 
 export interface PaperDraft {
-  v: 1;
+  v: 1 | 2; // 2 = a mock paper (docs/mock-paper-design.md): an older tab ignores it (draftOk there wants v 1), the save is untouched
   owner: string; // who started it: sync owner + save createdAt, so another child on this device never sees it
   ts: number; // the open attempt's start: the paper's id
   rev: number; // bumped on every write; a tab whose rev is stale refuses to write or submit (two tabs)
   topics: string[]; mix: string; ids: string[]; picks: Pick[]; at: number; clock: PaperClock; mins: number;
+  // v 2 only: a mock paper. sections copy the marks, so a later blueprint edit never changes a live paper; texts are the typed
+  // answers by question (null = nothing typed), picks the chosen option indices
+  kind?: 'mock'; subject?: MockSubject; blueprintVersion?: string; sections?: DraftSection[]; texts?: (string | null)[];
 }
 const DRAFT_KEY = 'paper-draft';
 
 /** A stored draft is usable when it has the right shape and belongs to this player. */
 export function draftOk(d: unknown, owner: string): d is PaperDraft {
   const x = d as PaperDraft;
-  return !!x && x.v === 1 && x.owner === owner && typeof x.ts === 'number' && typeof x.rev === 'number'
+  const base = !!x && (x.v === 1 || x.v === 2) && x.owner === owner && typeof x.ts === 'number' && typeof x.rev === 'number'
     && Array.isArray(x.ids) && x.ids.length > 0 && Array.isArray(x.picks) && x.picks.length === x.ids.length
     && Array.isArray(x.topics) && !!x.clock && typeof x.clock.deadline === 'number';
+  if (!base) return false;
+  if (x.v === 1) return x.kind === undefined;
+  return x.kind === 'mock' && isMockSubject(x.subject) && typeof x.blueprintVersion === 'string' && sectionsMatch(x.sections, x.ids)
+    && Array.isArray(x.texts) && x.texts.length === x.ids.length && x.texts.every((t) => t === null || typeof t === 'string');
 }
 
 export const draftOwner = (createdAt: number) => `${kv.get('sync:owner') ?? ''}|${createdAt}`;

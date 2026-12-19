@@ -1,4 +1,5 @@
 import { isPpId } from './pastpaper.ts';
+import type { Blueprint, Section } from './mock.ts';
 // Choose the questions for one quiz (docs/game-design.md section 3). Pure, so it is testable:
 //   node --test site/src/lib/*.test.ts
 export interface Seen {
@@ -207,4 +208,67 @@ export function pickPaper(
   const rest = shuffle(qs.filter((q) => !taken.has(q.id)).map((q) => q.id), rand).sort((a, b) => rank(a) - rank(b));
   while (out.length < n && rest.length) out.push(rest.shift()!);
   return out; // ordered Basic -> Intermediate -> Competent, like a real paper
+}
+
+// ------------------------------------------------------------------ mock paper (docs/mock-paper-design.md step 2)
+
+/** A pool row of a mock paper's sub-topic: the id and, for a passage set, its group and position (a pp_pool stub). */
+export interface MockPoolItem { id: string; group?: string; seq?: number }
+/** One section of a drawn mock paper: ids in paper order, and the passage groups drawn whole (for a set section). */
+export interface MockPick { sectionId: string; ids: string[]; groups?: string[] }
+
+/**
+ * Draw a mock paper from the available sections of `bp`, in paper order. `pools` is sub-topic -> its rows (stubs).
+ * - Rank of a question: unseen 0, due retest 1, anything else 2 (so a mock paper also clears retests).
+ * - A single-question section takes questions outside passage sets (a set is never cut), round-robin over its
+ *   sub-topics (the start is random, so Chinese 语文应用 spreads 3,3,3,2,2,2 over its six), best rank first within each.
+ * - A set section takes ONE whole set: best rank, then the blank count closest to `blanksPerSet`; a set under half or over
+ *   double the wanted count is used only when no other set exists. A pool without groups gives singles as sets of one.
+ * - A question is used once; a short pool gives a shorter section (the marks follow the questions drawn).
+ * Source paper is not known to the pool, so "prefer different source papers" is left out (a preference, not a rule).
+ */
+export function pickMock(
+  bp: Blueprint, pools: Record<string, MockPoolItem[] | undefined>, seen: Record<string, Seen | undefined>,
+  now = Date.now(), rand = Math.random,
+): MockPick[] {
+  const used = new Set<string>();
+  const rank = (id: string) => (!seen[id] ? 0 : (seen[id]!.s > 0 && !seen[id]!.h && seen[id]!.due <= now) ? 1 : 2);
+  const out: MockPick[] = [];
+  for (const sec of bp.sections.filter((s) => s.available)) {
+    const rows = sec.subTopics.flatMap((t) => (pools[t] ?? []).map((r) => ({ ...r, t })));
+    const pick = sec.wholeSets ? pickSet(sec, rows, rank, used, rand) : pickSingles(sec, rows, rank, used, rand);
+    if (pick.ids.length) { pick.ids.forEach((id) => used.add(id)); out.push({ sectionId: sec.id, ...pick }); }
+  }
+  return out;
+}
+
+function pickSingles(sec: Section, rows: (MockPoolItem & { t: string })[], rank: (id: string) => number, used: Set<string>, rand: () => number) {
+  const subs = shuffle([...sec.subTopics], rand);
+  const lists = subs.map((t) => shuffle(rows.filter((r) => r.t === t && !r.group && !used.has(r.id)).map((r) => r.id), rand).sort((a, b) => rank(a) - rank(b)));
+  const ids: string[] = [];
+  for (let k = 0; ids.length < sec.questions && lists.some((l) => l.length); k++) {
+    const l = lists[k % lists.length];
+    if (l.length) ids.push(l.shift()!);
+  }
+  return { ids };
+}
+
+/** A set is unseen only when none of its questions was seen; one with a due retest comes next; any other seen set last. */
+const setRank = (ranks: number[]) => (ranks.every((r) => r === 0) ? 0 : ranks.includes(1) ? 1 : 2);
+
+function pickSet(sec: Section, rows: (MockPoolItem & { t: string })[], rank: (id: string) => number, used: Set<string>, rand: () => number) {
+  const want = sec.blanksPerSet ?? sec.questions;
+  const sets = new Map<string, MockPoolItem[]>();
+  for (const r of rows) {
+    if (used.has(r.id)) continue;
+    const g = r.group ?? `single:${r.id}`;
+    (sets.get(g) ?? sets.set(g, []).get(g)!).push(r);
+  }
+  const all = [...sets.entries()].map(([g, m]) => ({ g, m: m.sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0)), r: setRank(m.map((x) => rank(x.id))) }));
+  const near = all.filter((s) => s.m.length * 2 >= want && s.m.length <= want * 2);
+  const pool = near.length ? near : all;
+  shuffle(pool, rand);
+  pool.sort((a, b) => a.r - b.r || Math.abs(a.m.length - want) - Math.abs(b.m.length - want));
+  const best = pool[0];
+  return best ? { ids: best.m.map((x) => x.id), groups: best.m[0].group ? [best.g] : [] } : { ids: [] as string[] };
 }

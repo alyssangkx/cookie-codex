@@ -1,6 +1,7 @@
 // Client-side save (docs/game-design.md section 8). Every page reads and writes progress
 // through this module, so a backend can replace localStorage later.
 import progression from '../data/progression.json' with { type: 'json' };
+import type { MockResult } from './mock.ts';
 import {
   crumbsOf, earn, quizCrumbs, rewardPreview, buyCard, buyStar, achievementPreview, alBand,
   LEGENDARY_MIN_QUESTIONS, LEGENDARY_MIN_TOPICS, LEGENDARY_MAX_BAND,
@@ -42,6 +43,7 @@ export interface Attempt {
   ts: number; mode: 'tier' | 'review' | 'paper'; sub?: string; tier?: Tier; topics?: string[];
   score: number; total: number; ms: number; tags: string[];
   open?: boolean; // started but not finished: still counts as a try
+  mock?: MockResult; // a mock paper (mock.ts): marks by section; score/total are the marks gained / covered. Optional: no schema bump
 }
 // The interface keeps its v1 name so imports stay unchanged; schemaVersion is now 4 (see `migrations`).
 export interface SaveV1 {

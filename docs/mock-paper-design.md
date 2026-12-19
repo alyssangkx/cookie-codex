@@ -1,6 +1,6 @@
 # Mock paper mode: design (draft, 25 Nov 2026)
 
-Status: **draft for the owner**. Nothing here is built. Source: Phase 1 report, section 4, with the owner's accepted
+Status: **steps 1-4 and 6 built (19 Dec 2026), not yet tried on the live site; step 5 (the migration) not written**. Source: Phase 1 report, section 4, with the owner's accepted
 defaults. Decision record: [ADR 0013](adr/0013-mock-papers.md). Blueprints:
 `site/src/data/mockpaper/english.json` and `chinese.json` (data only; nothing imports them yet).
 
